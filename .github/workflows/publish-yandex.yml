@@ -39,6 +39,11 @@ jobs:
             --exclude ".github/*" \
             --exclude ".nojekyll" \
             --cache-control "public, max-age=86400"
+          find . -name '*.svg' -not -path './.git/*' -print0 | while IFS= read -r -d '' file; do
+            yc storage s3 cp "$file" "s3://biologika-site/${file#./}" \
+              --content-type "image/svg+xml" \
+              --cache-control "public, max-age=86400"
+          done
           yc storage s3 cp . s3://biologika-site/ --recursive \
             --exclude "*" \
             --include "*.html" \
