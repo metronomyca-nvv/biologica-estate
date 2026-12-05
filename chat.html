@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Переписка — Биологика</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.4 system-ui,sans-serif;color:#1e2722;background:#f3f0e8;display:flex;flex-direction:column;min-height:100dvh}
+header{padding:14px 16px;background:#1f4d38;color:#f3f0e8}
+header b{display:block;font-size:18px;overflow-wrap:anywhere}
+header span{display:block;margin-top:2px;font-size:13px;opacity:.85}
+#log{flex:1;min-height:0;overflow:auto;padding:12px 12px 8px;display:flex;flex-direction:column;gap:8px}
+.b{max-width:min(100%,28rem);padding:10px 12px;border-radius:16px;overflow-wrap:anywhere;white-space:pre-wrap}
+.in{align-self:flex-start;background:#fff}
+.out{align-self:flex-end;background:#dce8df}
+.empty{color:#5c675f;padding:8px}
+form{display:flex;gap:8px;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #ddd6c8}
+input{flex:1;min-width:0;font:16px system-ui,sans-serif;padding:12px;border:1px solid #cfc6b6;border-radius:12px}
+button{min-width:44px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#1f4d38;color:#fff;font:16px system-ui,sans-serif}
+button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<header><b id="who">Клиент</b><span id="state">Переписка с ботом Биологика</span></header>
+<div id="log"></div>
+<form>
+<input name="text" maxlength="2000" placeholder="Ответ клиенту" autocomplete="off">
+<button type="submit">Отправить</button>
+</form>
+<script>
+const API = "https://xfahuqyyrmbicuyccxoj.supabase.co/functions/v1/biologika-chat";
+const lead = new URLSearchParams(location.search).get("lead") || "";
+const who = document.getElementById("who");
+const log = document.getElementById("log");
+const state = document.getElementById("state");
+const form = document.querySelector("form");
+const input = form.text;
+let last = "";
+let warn = "";
+function draw(data){
+  who.textContent = data.name || "Клиент";
+  if (data.linked) warn = "";
+  state.textContent = warn || (data.linked ? "Клиент открыл бота" : "Клиент ещё не открыл бота");
+  const mark = JSON.stringify(data.messages || []);
+  if (mark === last) return;
+  const near = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  last = mark;
+  log.replaceChildren();
+  if (!data.messages || !data.messages.length){
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = data.linked ? "Сообщений пока нет." : "Когда клиент откроет бота и напишет, текст появится здесь.";
+    log.appendChild(p);
+    return;
+  }
+  for (const m of data.messages){
+    const d = document.createElement("div");
+    d.className = "b " + (m.direction === "out" ? "out" : "in");
+    d.textContent = m.body;
+    log.appendChild(d);
+  }
+  if (near) log.scrollTop = log.scrollHeight;
+}
+async function load(){
+  if (!lead){ state.textContent = "Нужна карточка клиента"; return; }
+  const r = await fetch(API + "?lead=" + encodeURIComponent(lead));
+  if (!r.ok){ state.textContent = "Переписка не найдена"; return; }
+  draw(await r.json());
+}
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text || !lead) return;
+  form.querySelector("button").disabled = true;
+  const r = await fetch(API + "?lead=" + encodeURIComponent(lead), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text })
+  });
+  const data = await r.json().catch(() => ({}));
+  form.querySelector("button").disabled = false;
+  if (!r.ok){
+    const err = data.error || "Попробуйте ещё раз.";
+    warn = err.indexOf("Ответ не ушёл") === 0 ? err : "Ответ не ушёл. " + err;
+    state.textContent = warn;
+    return;
+  }
+  warn = "";
+  input.value = "";
+  load();
+};
+load();
+setInterval(load, 4000);
+</script>
+</body>
+</html>

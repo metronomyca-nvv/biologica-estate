@@ -1,0 +1,49 @@
+name: Publish site to Yandex Object Storage
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Yandex Cloud CLI
+        run: |
+          set -eu
+          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yandex-cloud" -n
+          echo "$HOME/yandex-cloud/bin" >> "$GITHUB_PATH"
+
+      - name: Publish the site and purge the CDN
+        env:
+          YC_SA_KEY_JSON: ${{ secrets.YC_SA_KEY_JSON }}
+        run: |
+          set -eu
+          test -s index.html
+          test -s site.css
+          key="$RUNNER_TEMP/sa-key.json"
+          printf '%s\n' "$YC_SA_KEY_JSON" > "$key"
+          chmod 600 "$key"
+          yc config profile create ci >/dev/null
+          yc config set service-account-key "$key"
+          yc config set folder-id b1gef773gpts3pk4u1kr
+          rm -f "$key"
+          yc storage s3 cp . s3://biologika-site/ --recursive \
+            --exclude ".git/*" \
+            --exclude ".github/*" \
+            --exclude ".nojekyll" \
+            --cache-control "public, max-age=86400"
+          yc storage s3 cp . s3://biologika-site/ --recursive \
+            --exclude "*" \
+            --include "*.html" \
+            --include "*.css" \
+            --include "*.xml" \
+            --include "*.txt" \
+            --cache-control "public, max-age=60"
+          yc cdn cache purge --resource-id bc8ribdom4pfmaobaubg --all
