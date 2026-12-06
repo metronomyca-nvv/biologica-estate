@@ -16,6 +16,7 @@ const EXPECT = {
   '/mesta/minvody': 'Минеральные Воды',
   '/obekty': 'Объекты',
   '/obekty/tikhiy-sklon': 'Тихий склон',
+  '/obekty/moya-legenda': 'Моя Легенда',
   '/obekty/posyolok-beshtau': 'Посёлок у Бештау',
   '/obekty/kvartal-mashuk': 'Квартал у Машука',
   '/zhurnal': 'Журнал',
@@ -286,6 +287,46 @@ async function browserChecks(port, routes) {
     if (decodeURI(cost.path) !== '/my/stoimost' || cost.cost == null || Math.abs(cost.cost) > 120) {
       failures.push('якорь стоимость: ' + JSON.stringify(cost));
     } else checked.push('/my/stoimost/ якорь');
+
+    await openAt(client.send, base + '/obekty/moya-legenda', '/obekty/moya-legenda');
+    const legend = (await client.send('Runtime.evaluate', {
+      expression: `(() => {
+        const app = document.querySelector('#app');
+        const own = app.innerText.split('Похожие объекты')[0];
+        const img = document.querySelector('#mainph img');
+        return {own, src: img ? img.getAttribute('src') : '', tag: (document.querySelector('#mainph .tag')||{}).textContent||''};
+      })()`,
+      returnByValue: true
+    })).result.value;
+    const missing = ['от 7,4 до 22,4 млн ₽','Дом и двор','Квартиры и планировки','скала Кольцо','Кому может подойти','монолит','эскроу','27,3'].filter(s => !legend.own.includes(s));
+    const banned = ['по запросу','ЮгСтрой','глазами трёх','Из чего складываются','заявлено застройщиком','нужно уточнить','сдача'].filter(s => legend.own.toLowerCase().includes(s.toLowerCase()));
+    if (missing.length || banned.length || !String(legend.src).includes('/media/moya-legenda.jpg') || legend.tag !== 'Визуал готовится') {
+      failures.push('Моя Легенда: нет [' + missing.join(', ') + '] лишнее [' + banned.join(', ') + '] src=' + legend.src + ' tag=' + legend.tag);
+    } else checked.push('текст /obekty/moya-legenda');
+    await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1900, deviceScaleFactor: 1, mobile: false });
+    await client.send('Runtime.evaluate', { expression: 'scrollTo(0,0)', returnByValue: true });
+    await sleep(300);
+    const shot = await client.send('Page.captureScreenshot', { format: 'png' });
+    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    fs.writeFileSync('/opt/cursor/artifacts/moya-legenda.png', Buffer.from(shot.data, 'base64'));
+    checked.push('скриншот /opt/cursor/artifacts/moya-legenda.png');
+
+    const demo = await openAt(client.send, base + '/obekty/tikhiy-sklon', '/obekty/tikhiy-sklon');
+    const demoText = (await client.send('Runtime.evaluate', {
+      expression: `document.querySelector('#app').innerText.split('Похожие объекты')[0]`,
+      returnByValue: true
+    })).result.value;
+    if (!demo.h1.includes('Тихий склон') || !demoText.includes('Объект глазами трёх') || !demoText.includes('по запросу') || !demoText.includes('заявлено застройщиком') || !demoText.includes('Из чего складываются')) {
+      failures.push('демо-объект потерял блоки: ' + demo.h1);
+    } else checked.push('демо «Тихий склон» на месте');
+
+    const catalogPage = await openAt(client.send, base + '/obekty', '/obekty');
+    const inCatalog = (await client.send('Runtime.evaluate', {
+      expression: `!!document.querySelector('#catlist a[href="/obekty/moya-legenda"]')`,
+      returnByValue: true
+    })).result.value;
+    if (!inCatalog || !catalogPage.h1.includes('Дома и квартиры')) failures.push('в каталоге нет карточки Моя Легенда');
+    else checked.push('карточка в каталоге /obekty');
 
     await client.send('Emulation.setScriptExecutionDisabled', { value: true });
     await client.send('Page.navigate', { url: base + '/obekty/tikhiy-sklon' });

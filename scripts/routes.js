@@ -131,10 +131,10 @@ function assertCatalog(info) {
     if (!list.includes(id)) throw new Error('В каталоге нет ' + label + ': ' + id);
   };
   ['kislovodsk', 'pyatigorsk', 'essentuki', 'zheleznovodsk', 'minvody'].forEach(id => need(info.places, id, 'места'));
-  ['tikhiy-sklon', 'posyolok-beshtau', 'kvartal-mashuk'].forEach(id => need(info.objects, id, 'объекта'));
+  ['tikhiy-sklon', 'posyolok-beshtau', 'kvartal-mashuk', 'moya-legenda'].forEach(id => need(info.objects, id, 'объекта'));
   ['kmv-sravnit', 'rashody', 'zastroyshik', 'kislovodsk-noyabr', 'vid-iz-okna', 'zheleznovodsk'].forEach(id => need(info.mats, id, 'материала'));
   ['Места', 'Дома', 'Выбор и проверка', 'Владение', 'Жизнь и состояние'].forEach(id => need(info.rubs, id, 'рубрики'));
-  ['/mesta', '/mesta/kmv', '/mesta/kislovodsk', '/obekty', '/obekty/tikhiy-sklon', '/zhurnal', '/zhurnal/kmv-sravnit', '/zhurnal/r/Места', '/zhurnal/r/Выбор и проверка', '/my', '/my/kak-my-rabotaem', '/my/stoimost', '/otzyvy', '/forma'].forEach(id => need(info.routes, id, 'адреса'));
+  ['/mesta', '/mesta/kmv', '/mesta/kislovodsk', '/obekty', '/obekty/tikhiy-sklon', '/obekty/moya-legenda', '/zhurnal', '/zhurnal/kmv-sravnit', '/zhurnal/r/Места', '/zhurnal/r/Выбор и проверка', '/my', '/my/kak-my-rabotaem', '/my/stoimost', '/otzyvy', '/forma'].forEach(id => need(info.routes, id, 'адреса'));
   if (!info.spageIds.includes('/')) throw new Error('В статической копии нет главной');
 }
 
