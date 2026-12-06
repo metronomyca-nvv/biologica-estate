@@ -38,6 +38,8 @@ jobs:
             --exclude ".git/*" \
             --exclude ".github/*" \
             --exclude ".nojekyll" \
+            --exclude "scripts/*" \
+            --exclude "dist/*" \
             --cache-control "public, max-age=86400"
           find . -name '*.svg' -not -path './.git/*' -print0 | while IFS= read -r -d '' file; do
             yc storage s3 cp "$file" "s3://biologika-site/${file#./}" \
@@ -51,4 +53,6 @@ jobs:
             --include "*.xml" \
             --include "*.txt" \
             --cache-control "public, max-age=60"
+          node scripts/build-routes.js
+          node scripts/publish-routes.js
           yc cdn cache purge --resource-id bc8ribdom4pfmaobaubg --all
