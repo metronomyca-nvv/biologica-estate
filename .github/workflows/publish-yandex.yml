@@ -24,7 +24,7 @@ jobs:
         env:
           YC_SA_KEY_JSON: ${{ secrets.YC_SA_KEY_JSON }}
         run: |
-          set -eu
+          set -euo pipefail
           test -s index.html
           test -s site.css
           key="$RUNNER_TEMP/sa-key.json"
@@ -34,21 +34,10 @@ jobs:
           yc config set service-account-key "$key"
           yc config set folder-id b1gef773gpts3pk4u1kr
           rm -f "$key"
-          yc storage s3 cp . s3://biologika-site/ --recursive \
-            --exclude ".git/*" \
-            --exclude ".github/*" \
-            --exclude ".nojekyll" \
-            --cache-control "public, max-age=86400"
-          find . -name '*.svg' -not -path './.git/*' -print0 | while IFS= read -r -d '' file; do
-            yc storage s3 cp "$file" "s3://biologika-site/${file#./}" \
-              --content-type "image/svg+xml" \
-              --cache-control "public, max-age=86400"
-          done
-          yc storage s3 cp . s3://biologika-site/ --recursive \
-            --exclude "*" \
-            --include "*.html" \
-            --include "*.css" \
-            --include "*.xml" \
-            --include "*.txt" \
-            --cache-control "public, max-age=60"
+          node scripts/build-routes.js
+          bash scripts/upload-site.sh
+          node scripts/publish-routes.js
           yc cdn cache purge --resource-id bc8ribdom4pfmaobaubg --all
+
+      - name: Check Content-Type on the live site
+        run: bash scripts/check-live-types.sh
