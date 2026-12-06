@@ -2,6 +2,9 @@
 // объектов: ключ /obekty сам по себе не находится, даже если есть obekty/index.html.
 // Неизвестный ключ сейчас отдаёт index.html со статусом 404, поэтому для прямого
 // захода нужен объект с тем же ключом и статусом 200.
+//
+// Установленный yc открывает --body как обычный путь к файлу. Префикс @ из текста
+// справки он не понимает и ищет файл с именем «@/tmp/...».
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -13,45 +16,42 @@ const src = readIndex(path.join(__dirname, '..'));
 const info = routesFromHtml(src);
 assertCatalog(info);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bio-routes-'));
-const file = path.join(tmp, 'page.html');
+const file = path.resolve(tmp, 'page.html');
 
-function helpText() {
-  const r = spawnSync('yc', ['storage', 's3api', 'put-object', '--help'], { encoding: 'utf8' });
-  return (r.stdout || '') + '\n' + (r.stderr || '');
-}
-
-const bodyIsAtPath = /@path|literal string/.test(helpText());
-
-function put(key, body) {
-  fs.writeFileSync(file, body);
-  let result;
-  if (!key.endsWith('/')) {
-    result = spawnSync('yc', [
-      'storage', 's3', 'cp', file, 's3://' + bucket + '/' + key,
-      '--content-type', 'text/html; charset=utf-8',
-      '--cache-control', 'public, max-age=60'
-    ], { stdio: 'inherit' });
-  } else {
-    result = spawnSync('yc', [
-      'storage', 's3api', 'put-object',
-      '--bucket', bucket,
-      '--key', key,
-      '--body', bodyIsAtPath ? '@' + file : file,
-      '--content-type', 'text/html; charset=utf-8',
-      '--cache-control', 'public, max-age=60'
-    ], { stdio: 'inherit' });
-  }
+function yc(args, key) {
+  const result = spawnSync('yc', args, { stdio: 'inherit' });
   if (result.status !== 0) {
     console.error('Не удалось загрузить ' + key);
     process.exit(result.status || 1);
   }
 }
 
-for (const route of info.routes) {
-  const body = htmlForRoute(src, route);
-  const key = route.replace(/^\//, '');
-  put(key, body);
-  put(key + '/', body);
+function putExact(key, body) {
+  fs.writeFileSync(file, body);
+  yc([
+    'storage', 's3', 'cp', file, 's3://' + bucket + '/' + key,
+    '--content-type', 'text/html; charset=utf-8',
+    '--cache-control', 'public, max-age=60'
+  ], key);
 }
+
+function putSlash(key, body) {
+  fs.writeFileSync(file, body);
+  yc([
+    'storage', 's3api', 'put-object',
+    '--bucket', bucket,
+    '--key', key,
+    '--body', file,
+    '--content-type', 'text/html; charset=utf-8',
+    '--cache-control', 'public, max-age=60'
+  ], key);
+}
+
+const pages = info.routes.map(route => ({
+  key: route.replace(/^\//, ''),
+  body: htmlForRoute(src, route)
+}));
+for (const page of pages) putExact(page.key, page.body);
+for (const page of pages) putSlash(page.key + '/', page.body);
 fs.rmSync(tmp, { recursive: true, force: true });
-console.log('Загружены адреса: ' + info.routes.length + ', плюс вариант со слэшем на конце');
+console.log('Загружены адреса: ' + pages.length + ', плюс вариант со слэшем на конце');
