@@ -26,6 +26,7 @@ const EXPECT = {
   '/zhurnal/kislovodsk-noyabr': 'вне сезона',
   '/zhurnal/vid-iz-okna': 'Вид из окна',
   '/zhurnal/zheleznovodsk': 'тишина, лес',
+  '/zhurnal/moya-legenda': 'квартал на опушке гор',
   '/zhurnal/r/Места': 'Места',
   '/zhurnal/r/Дома': 'Дома',
   '/zhurnal/r/Выбор и проверка': 'Выбор и проверка',
@@ -298,8 +299,8 @@ async function browserChecks(port, routes) {
       })()`,
       returnByValue: true
     })).result.value;
-    const missing = ['от 7,4 до 22,4 млн ₽','Дом и двор','Квартиры и планировки','скала Кольцо','Кому может подойти','монолит','эскроу','27,3'].filter(s => !legend.own.includes(s));
-    const banned = ['по запросу','ЮгСтрой','глазами трёх','Из чего складываются','заявлено застройщиком','нужно уточнить','сдача'].filter(s => legend.own.toLowerCase().includes(s.toLowerCase()));
+    const missing = ['Дом и двор','Генплан','Квартиры и планировки','скала Кольцо','Кому может подойти','монолит','эскроу','27,3'].filter(s => !legend.own.includes(s));
+    const banned = ['7,4 до 22,4','млн ₽','по запросу','ЮгСтрой','глазами трёх','Из чего складываются','заявлено застройщиком','нужно уточнить','сдача'].filter(s => legend.own.toLowerCase().includes(s.toLowerCase()));
     if (missing.length || banned.length || !String(legend.src).includes('/media/moya-legenda.jpg') || legend.tag !== 'Визуал готовится') {
       failures.push('Моя Легенда: нет [' + missing.join(', ') + '] лишнее [' + banned.join(', ') + '] src=' + legend.src + ' tag=' + legend.tag);
     } else checked.push('текст /obekty/moya-legenda');
@@ -307,9 +308,22 @@ async function browserChecks(port, routes) {
     await client.send('Runtime.evaluate', { expression: 'scrollTo(0,0)', returnByValue: true });
     await sleep(300);
     const shot = await client.send('Page.captureScreenshot', { format: 'png' });
-    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
-    fs.writeFileSync('/opt/cursor/artifacts/moya-legenda.png', Buffer.from(shot.data, 'base64'));
-    checked.push('скриншот /opt/cursor/artifacts/moya-legenda.png');
+    const artDir = process.env.ARTIFACTS_DIR || '/opt/cursor/artifacts';
+    fs.mkdirSync(artDir, { recursive: true });
+    fs.writeFileSync(path.join(artDir, 'moya-legenda.png'), Buffer.from(shot.data, 'base64'));
+    checked.push('скриншот ' + path.join(artDir, 'moya-legenda.png'));
+    const planOk = (await client.send('Runtime.evaluate', {
+      expression: `(()=>{const b=document.querySelector('[data-plan]');if(!b)return 'нет кнопок планировок';b.click();const m=document.querySelector('#planmodal');return m&&m.classList.contains('open')&&m.querySelector('img')?'ok':'окно не открылось'})()`,
+      returnByValue: true
+    })).result.value;
+    if (planOk !== 'ok') failures.push('Моя Легенда, планировки: ' + planOk);
+    else {
+      await sleep(300);
+      const pshot = await client.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(artDir, 'moya-legenda-plan-popup.png'), Buffer.from(pshot.data, 'base64'));
+      checked.push('планировка во всплывающем окне');
+      await client.send('Runtime.evaluate', { expression: `document.querySelector('#planmodal .x').click()`, returnByValue: true });
+    }
 
     const demo = await openAt(client.send, base + '/obekty/tikhiy-sklon', '/obekty/tikhiy-sklon');
     const demoText = (await client.send('Runtime.evaluate', {
