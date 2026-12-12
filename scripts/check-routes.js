@@ -309,11 +309,15 @@ async function browserChecks(port, routes) {
     const need = ['Жилой комплекс «Моя Легенда»','Кисловодск','Рельеф','Вода','Ветер','Солнце','Ландшафт','Шум','ГК «ЮгСтройИнвест»','Многоквартирный жилой дом','эскроу в Сбербанке','I квартал 2030','30.04.2030','№ 26-001059, 26-001060, 26-001061, 26-001064, 26-001065','Студия · 27,3 м²','1-комнатная · 34,7 м²','1-комнатная · 45,3 м²','2-комнатная · 55,5 м²','2-комнатная · 71,3 м²','3-комнатная · 86,1 м²','3-комнатная · 96,8 м²','Планировка застройщика','Цены по запросу','Цены — по запросу','Уточнить объект','Обсудить ваш запрос','Постоянная жизнь','Вторая резиденция','Удалённая работа','Аренда','12.12.2026','Спецавтохозяйство','Виктор','Бионик'];
     const ownLc = legend.own.toLowerCase();
     const miss = need.filter(s => !ownLc.includes(s.toLowerCase()));
-    const ban = ['млн','₽','руб','ИНН','кадастров','Нашу работу оплачивает застройщик','Для покупателя — бесплатно','Бесплатно для покупателя','OpenStreetMap','OSM','ODbL','Кому подойдёт','Кому может подойти','Литер','потолк','чистов','отделк','Вера,','Мария','Диана','Похожие объекты','предсказуем','7,4','22,4','Паспорт объекта'].filter(s => (legend.own + legend.html.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(s.toLowerCase()));
+    const ban = ['млн','₽','руб','ИНН','кадастров','Нашу работу оплачивает застройщик','Для покупателя — бесплатно','Бесплатно для покупателя','OpenStreetMap','OSM','ODbL','Кому подойдёт','Кому может подойти','Литер','потолк','чистов','отделк','Вера,','Из командного разбора','Из диалога команды','Похожие объекты','предсказуем','7,4','22,4','Паспорт объекта'].filter(s => (legend.own + legend.html.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(s.toLowerCase()));
     const rangeRows = (legend.own.match(/от\s*\d+[,.]?\d*\s*до\s*\d+[,.]?\d*\s*м/g) || []).length + (legend.own.match(/\d+[,.]\d\s*[–-]\s*\d+[,.]\d\s*м²/g) || []).length;
     if (miss.length || ban.length || rangeRows || !String(legend.src).includes('/media/ml/ml-site-hero-1920x860_bez-podpisi.jpg') || legend.tag !== 'Визуализация застройщика') {
       failures.push('Моя Легенда: нет [' + miss.join(', ') + '] лишнее [' + ban.join(', ') + '] диапазонов=' + rangeRows + ' src=' + legend.src + ' tag=' + legend.tag);
     } else checked.push('текст и 10 разделов /obekty/moya-legenda, без цен, ИНН, кадастра, OSM и запрещённой фразы');
+    const voices = await ev("[...document.querySelectorAll('#s2 .voice b')].map(b => b.childNodes[0].textContent.trim())");
+    const voiceImgs = await ev("[...document.querySelectorAll('#s2 .voice .rp img')].map(i => ({c: i.className, ok: i.complete && i.naturalWidth > 0, bg: getComputedStyle(i).backgroundImage.slice(0, 30)}))");
+    if (JSON.stringify(voices) !== JSON.stringify(['Виктор','Мария','Диана','Бионик']) || voiceImgs.length !== 4 || voiceImgs.some(v => !v.ok || !v.bg.startsWith('url('))) failures.push('Моя Легенда, раздел 2: подписи ' + JSON.stringify(voices) + ' портреты ' + JSON.stringify(voiceImgs));
+    else checked.push('раздел 2: подписи Виктор, Мария, Диана, Бионик, 4 портрета загружены');
     const cityLink = await ev("!!document.querySelector('#app a[href=\"/mesta/kislovodsk\"]') && !!document.querySelector('#app a[href=\"/zhurnal/moya-legenda\"]') && !!document.querySelector('#app a[href=\"/my\"]')");
     if (!cityLink) failures.push('Моя Легенда: нет ссылок /mesta/kislovodsk, /zhurnal/moya-legenda, /my'); else checked.push('ссылки /mesta/kislovodsk, /zhurnal/moya-legenda, /my');
     // картинки: все <img> на странице, 7 пар 3D/2D, карты
@@ -366,6 +370,7 @@ async function browserChecks(port, routes) {
       fs.writeFileSync(path.join(artDir, file), Buffer.from(s.data, 'base64'));
     }
     await clipShot('#planirovki', '02-planirovki-plitka-3d.png');
+    await clipShot('#s2', '08-nash-vzglyad-4-podpisi.png');
     await clipShot('#s6', '04-karta-i-kak-dobratsya-where.png');
     await client.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
     // попап: 3D -> 2D
