@@ -17,6 +17,7 @@ const EXPECT = {
   '/obekty': 'Объекты',
   '/obekty/tikhiy-sklon': 'Тихий склон',
   '/obekty/moya-legenda': 'Моя Легенда',
+  '/obekty/volna': 'Волна',
   '/obekty/posyolok-beshtau': 'Посёлок у Бештау',
   '/obekty/kvartal-mashuk': 'Квартал у Машука',
   '/zhurnal': 'Журнал',
