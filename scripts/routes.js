@@ -113,12 +113,45 @@ function fallbackStyle(routePath) {
   return '<style id="bio-path">#static .spage{display:none!important}#static [id="' + cssId + '"]{display:block!important}</style>';
 }
 
+// Превью ссылки для отдельной страницы: данные из <script id="og-pages"> в index.html.
+// Если для адреса записи нет, остаются общие og-теги сайта.
+function ogPages(indexHtml) {
+  const m = indexHtml.match(/<script type="application\/json" id="og-pages">([\s\S]*?)<\/script>/);
+  if (!m) return {};
+  try { return JSON.parse(m[1]); } catch (e) { throw new Error('og-pages: неверный JSON'); }
+}
+
+function escAttr(v) {
+  return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+function applyOg(html, bare) {
+  const d = ogPages(html)[bare];
+  if (!d) return html;
+  const setProp = (h, prop, val) => {
+    if (!val) return h;
+    const re = new RegExp('(<meta (?:property|name)="' + prop.replace(/[.:]/g, '\\$&') + '" content=")[^"]*(")');
+    return h.replace(re, (all, x, y) => x + escAttr(val) + y);
+  };
+  let h = html;
+  h = setProp(h, 'og:image', d.image);
+  h = setProp(h, 'og:image:alt', d.alt);
+  h = setProp(h, 'og:title', d.title);
+  h = setProp(h, 'og:url', 'https://biologica.estate' + bare);
+  h = setProp(h, 'twitter:image', d.image);
+  if (d.image && !d.width) {
+    h = h.replace(/<meta property="og:image:width" content="[^"]*">\n?/, '').replace(/<meta property="og:image:height" content="[^"]*">\n?/, '');
+  }
+  return h;
+}
+
 function htmlForRoute(indexHtml, routePath) {
   const bare = !routePath || routePath === '/' ? '/' : String(routePath).replace(/\/+$/, '');
   if (bare === '/') return indexHtml;
-  const at = indexHtml.indexOf('</head>');
+  const html = applyOg(indexHtml, bare);
+  const at = html.indexOf('</head>');
   if (at < 0) throw new Error('В index.html нет </head>');
-  return indexHtml.slice(0, at) + fallbackStyle(bare) + indexHtml.slice(at);
+  return html.slice(0, at) + fallbackStyle(bare) + html.slice(at);
 }
 
 function readIndex(root) {
@@ -142,6 +175,8 @@ module.exports = {
   routesFromHtml,
   htmlForRoute,
   fallbackStyle,
+  applyOg,
+  ogPages,
   readIndex,
   assertCatalog,
   isPagePath
