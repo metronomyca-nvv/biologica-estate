@@ -46,6 +46,10 @@ function parseValue(src, i) {
   if (word.text === 'true') return { value: true, i: word.i };
   if (word.text === 'false') return { value: false, i: word.i };
   if (word.text === 'null') return { value: null, i: word.i };
+  // Ссылка на другую константу страницы (например, canon:CANON_ML): разбираем её литерал.
+  if (/^[A-Za-z_$][\w$]*$/.test(word.text) && src.indexOf('const ' + word.text) >= 0) {
+    return { value: extractLiteral(src, word.text), i: word.i };
+  }
   throw new Error('не разобран фрагмент у позиции ' + i);
 }
 
