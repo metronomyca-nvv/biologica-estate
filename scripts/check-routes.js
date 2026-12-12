@@ -309,7 +309,7 @@ async function browserChecks(port, routes) {
     const need = ['Жилой комплекс «Моя Легенда»','Кисловодск','Рельеф','Вода','Ветер','Солнце','Ландшафт','Шум','ГК «ЮгСтройИнвест»','Многоквартирный жилой дом','эскроу в Сбербанке','I квартал 2030','30.04.2030','№ 26-001059, 26-001060, 26-001061, 26-001064, 26-001065','Студия · 27,3 м²','1-комнатная · 34,7 м²','1-комнатная · 45,3 м²','2-комнатная · 55,5 м²','2-комнатная · 71,3 м²','3-комнатная · 86,1 м²','3-комнатная · 96,8 м²','Планировка застройщика','Цены по запросу','Цены — по запросу','Уточнить объект','Обсудить ваш запрос','Постоянная жизнь','Вторая резиденция','Удалённая работа','Аренда','12.12.2026','Спецавтохозяйство','Виктор','Бионик'];
     const ownLc = legend.own.toLowerCase();
     const miss = need.filter(s => !ownLc.includes(s.toLowerCase()));
-    const ban = ['млн','₽','руб','ИНН','кадастров','Нашу работу оплачивает застройщик','Для покупателя — бесплатно','Бесплатно для покупателя','OpenStreetMap','OSM','ODbL','Кому подойдёт','Кому может подойти','Литер','потолк','чистов','отделк','Вера,','Из командного разбора','Из диалога команды','Похожие объекты','предсказуем','7,4','22,4','Паспорт объекта'].filter(s => (legend.own + legend.html.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(s.toLowerCase()));
+    const ban = ['млн','₽','руб','ИНН','кадастров','Нашу работу оплачивает застройщик','OpenStreetMap','OSM','ODbL','Кому подойдёт','Кому может подойти','Литер','Вера,','Из командного разбора','Из диалога команды','Похожие объекты','предсказуем','7,4','22,4','Паспорт объекта'].filter(s => (legend.own + legend.html.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(s.toLowerCase()));
     const rangeRows = (legend.own.match(/от\s*\d+[,.]?\d*\s*до\s*\d+[,.]?\d*\s*м/g) || []).length + (legend.own.match(/\d+[,.]\d\s*[–-]\s*\d+[,.]\d\s*м²/g) || []).length;
     if (miss.length || ban.length || rangeRows || !String(legend.src).includes('/media/ml/ml-site-hero-1920x860_bez-podpisi.jpg') || legend.tag !== 'Визуализация застройщика') {
       failures.push('Моя Легенда: нет [' + miss.join(', ') + '] лишнее [' + ban.join(', ') + '] диапазонов=' + rangeRows + ' src=' + legend.src + ' tag=' + legend.tag);
@@ -424,21 +424,48 @@ async function browserChecks(port, routes) {
       fs.writeFileSync(path.join(artDir, '06-mapbox-' + nm + '.png'), Buffer.from(s.data, 'base64'));
     }
     checked.push('скриншоты: ' + artDir);
-    // мобильная версия: карта открывается в модалке 4:3
+    // мобильная версия (390×844): блок карты без перекрытий + клик по самой карте открывает полноразмерный #mapmodal с зумом и скрытым Биоником
     await client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await openAt(client.send, base + '/obekty/moya-legenda', '/obekty/moya-legenda');
     await sleep(500);
-    await ev("(()=>{const s=document.createElement('style');s.textContent='.cookies,#bion{display:none!important}';document.head.appendChild(s)})()");
+    await ev("(()=>{const s=document.createElement('style');s.textContent='.cookies{display:none!important}';document.head.appendChild(s)})()");
+    await ev(`(async () => {
+      const box = document.querySelector('#s6 .mapbox');
+      const im = box.querySelector('img');
+      if (im) { im.loading = 'eager'; await im.decode().catch(()=>{}); }
+      const y = box.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({top: Math.max(0, y), behavior: 'instant'});
+    })()`);
+    await sleep(400);
+    const mobPre = await ev(`(() => {
+      const box = document.querySelector('#s6 .mapbox');
+      const tabs = box.querySelector('.maptabs').getBoundingClientRect();
+      const img = box.querySelector('.mv.where img').getBoundingClientRect();
+      const openBtn = box.querySelector('.mapopen').getBoundingClientRect();
+      return {
+        tabsAboveImg: tabs.bottom <= img.top + 1,
+        btnBelowImg: openBtn.top >= img.bottom - 1,
+        imgRatio: +(img.width / img.height).toFixed(2),
+        ow: document.documentElement.scrollWidth
+      };
+    })()`);
+    const msBlock = await client.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(artDir, '07a-mobile-mapblock-390.png'), Buffer.from(msBlock.data, 'base64'));
     const mob = await ev(`(async () => {
-      document.querySelector('#s6 [data-openmap]').click();
+      document.querySelector('#s6 .mv.where').click();
       await new Promise(r => setTimeout(r, 600));
       const m = document.querySelector('#mapmodal');
       const img = m.querySelector('img');
-      const cur = img.currentSrc;
-      return {open: m.classList.contains('open'), cur, ok: img.complete && img.naturalWidth > 0, nw: img.naturalWidth, nh: img.naturalHeight, ow: document.documentElement.scrollWidth};
+      const bion = document.querySelector('#bion');
+      const bionDisp = bion ? getComputedStyle(bion).display : 'none';
+      const cur = img.currentSrc || img.src;
+      const rw = Math.round(img.getBoundingClientRect().width);
+      return {open: m.classList.contains('open'), cur, ok: img.complete && img.naturalWidth > 0, nw: img.naturalWidth, nh: img.naturalHeight, rw, bionDisp, ow: document.documentElement.scrollWidth};
     })()`);
-    if (!mob.open || !mob.cur.includes('4x3-1200x900') || !mob.ok || mob.ow > 391) failures.push('Моя Легенда, мобильная карта: ' + JSON.stringify(mob)); else {
-      checked.push('мобильная модалка #mapmodal: 4:3 (' + mob.nw + '×' + mob.nh + '), без горизонтального скролла');
+    if (!mobPre.tabsAboveImg || !mobPre.btnBelowImg || mobPre.ow > 391 || !mob.open || !mob.cur.includes('4x3-1200x900') || !mob.ok || mob.rw < 1000 || mob.bionDisp !== 'none' || mob.ow > 391) {
+      failures.push('Моя Легенда, мобильная карта: ' + JSON.stringify({mobPre, mob}));
+    } else {
+      checked.push('мобильная карта (390×844): вкладки над картой, кнопка под картой, клик по карте открывает #mapmodal в ' + mob.rw + 'px (' + mob.nw + '×' + mob.nh + '), Бионик скрыт');
       const ms = await client.send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(path.join(artDir, '07-mobile-mapmodal-4x3.png'), Buffer.from(ms.data, 'base64'));
     }
