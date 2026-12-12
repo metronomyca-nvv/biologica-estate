@@ -5,6 +5,8 @@ const path = require('path');
 const { start } = require('./serve');
 const { fallbackStyle } = require('./routes');
 
+// Удалённые демо-объекты: старые адреса отдаются и переадресуют на каталог /obekty.
+const LEGACY_DEMO = ['/obekty/tikhiy-sklon', '/obekty/posyolok-beshtau', '/obekty/kvartal-mashuk'];
 const EXPECT = {
   '/': 'Недвижимость состояния',
   '/mesta': 'Библиотека мест',
@@ -15,10 +17,7 @@ const EXPECT = {
   '/mesta/zheleznovodsk': 'Железноводск',
   '/mesta/minvody': 'Минеральные Воды',
   '/obekty': 'Объекты',
-  '/obekty/tikhiy-sklon': 'Тихий склон',
   '/obekty/moya-legenda': 'Моя Легенда',
-  '/obekty/posyolok-beshtau': 'Посёлок у Бештау',
-  '/obekty/kvartal-mashuk': 'Квартал у Машука',
   '/zhurnal': 'Журнал',
   '/zhurnal/kmv-sravnit': 'Кавминводы для жизни',
   '/zhurnal/rashody': 'какие расходы',
@@ -208,14 +207,14 @@ async function browserChecks(port, routes) {
       failures.push('клик в шапке не открыл /obekty без перезагрузки: ' + JSON.stringify(catalog) + ' href ' + clicked.result.value);
     } else checked.push('клик /obekty без перезагрузки');
     const card = await client.send('Runtime.evaluate', {
-      expression: `(() => { const a = document.querySelector('#app a[href="/obekty/tikhiy-sklon"]'); if(!a) return ''; a.click(); return a.getAttribute('href'); })()`,
+      expression: `(() => { const a = document.querySelector('#app a[href="/obekty/moya-legenda"]'); if(!a) return ''; a.click(); return a.getAttribute('href'); })()`,
       returnByValue: true
     });
     await sleep(120);
     const objectPage = await snap(client.send);
-    if (objectPage.path !== '/obekty/tikhiy-sklon' || objectPage.hash || objectPage.mark !== 1 || !objectPage.h1.includes('Тихий склон')) {
+    if (objectPage.path !== '/obekty/moya-legenda' || objectPage.hash || objectPage.mark !== 1 || !objectPage.h1.includes('Моя Легенда')) {
       failures.push('клик по карточке: ' + JSON.stringify(objectPage) + ' ' + card.result.value);
-    } else checked.push('клик /obekty/tikhiy-sklon');
+    } else checked.push('клик /obekty/moya-legenda');
     if (!objectPage.text.includes('Яндекс') && !(await client.send('Runtime.evaluate', {
       expression: `!!document.querySelector('a[href*="yandex.ru/maps"][target="_blank"]')`,
       returnByValue: true
@@ -241,6 +240,7 @@ async function browserChecks(port, routes) {
     } else checked.push('обновление /obekty');
 
     for (const route of routes) {
+      if (LEGACY_DEMO.includes(route)) continue;
       const page = await openAt(client.send, base + encodeURI(route), route);
       const needle = EXPECT[route];
       const shown = page.title + ' ' + page.h1;
@@ -494,14 +494,12 @@ async function browserChecks(port, routes) {
     fs.writeFileSync(path.join(artDir, 'moya-legenda-article.png'), Buffer.from(ashot.data, 'base64'));
     checked.push('скриншот ' + path.join(artDir, 'moya-legenda-article.png'));
 
-    const demo = await openAt(client.send, base + '/obekty/tikhiy-sklon', '/obekty/tikhiy-sklon');
-    const demoText = (await client.send('Runtime.evaluate', {
-      expression: `document.querySelector('#app').innerText.split('Похожие объекты')[0]`,
-      returnByValue: true
-    })).result.value;
-    if (!demo.h1.includes('Тихий склон') || !demoText.includes('Объект глазами трёх') || !demoText.includes('по запросу') || !demoText.includes('заявлено застройщиком') || !demoText.includes('Из чего складываются')) {
-      failures.push('демо-объект потерял блоки: ' + demo.h1);
-    } else checked.push('демо «Тихий склон» на месте');
+    // Удалённые демо-объекты: старый адрес открывается и ведёт на каталог /obekty.
+    for (const old of LEGACY_DEMO) {
+      const moved = await openAt(client.send, base + old, '/obekty');
+      if (moved.hash || !moved.h1.includes('Дома и квартиры')) failures.push('старый адрес ' + old + ' не ведёт на /obekty: ' + JSON.stringify(moved));
+      else checked.push(old + ' → /obekty');
+    }
 
     const catalogPage = await openAt(client.send, base + '/obekty', '/obekty');
     const inCatalog = (await client.send('Runtime.evaluate', {
@@ -517,11 +515,11 @@ async function browserChecks(port, routes) {
     for (let i = 0; i < 40; i++) {
       await sleep(150);
       try { plain = await snap(client.send); } catch (e) { continue; }
-      if (plain && plain.h1) break;
+      if (plain && plain.title) break;
     }
-    if (!plain || !plain.h1.includes('Тихий склон')) failures.push('без скрипта: ' + JSON.stringify(plain));
-    else if (plain.title.includes('Тихий склон')) failures.push('скрипт не отключился: ' + plain.title);
-    else checked.push('без скрипта /obekty/tikhiy-sklon');
+    // Без скрипта переадресации нет: адрес остаётся, страница отдаётся без ошибки.
+    if (!plain || plain.path !== '/obekty/tikhiy-sklon' || !plain.title) failures.push('без скрипта: ' + JSON.stringify(plain));
+    else checked.push('без скрипта старый адрес /obekty/tikhiy-sklon отдаётся без ошибки');
   } finally {
     client.close();
     chrome.proc.kill('SIGKILL');
