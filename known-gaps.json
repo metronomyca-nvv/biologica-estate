@@ -1,0 +1,32 @@
+[
+  {
+    "route": "/obekty/moya-legenda",
+    "block": "Z1",
+    "reason": "визуал первого экрана — заглушка",
+    "owner": "Злата"
+  },
+  {
+    "route": "/obekty/moya-legenda",
+    "block": "Z3",
+    "reason": "нет «Нашего взгляда»",
+    "owner": "Сеня, Диана, Вера; ждёт Витю"
+  },
+  {
+    "route": "/obekty/moya-legenda",
+    "block": "Z10",
+    "reason": "фото скрыты флагом shots:false",
+    "owner": "Злата"
+  },
+  {
+    "route": "/mesta/essentuki",
+    "block": "P7",
+    "reason": "нет объектов",
+    "owner": "Вера, Сеня"
+  },
+  {
+    "route": "/mesta/minvody",
+    "block": "P7",
+    "reason": "нет объектов",
+    "owner": "Вера, Сеня"
+  }
+]
