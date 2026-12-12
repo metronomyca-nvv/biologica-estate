@@ -283,7 +283,7 @@ p{margin:0 0 1em}
 .rcard .t{font:700 22px Comfortaa;color:var(--moss);margin:8px 0 4px}
 .rcard p{font-size:15px;margin:0 0 12px}
 .mapbtns{display:flex;gap:16px 26px;flex-wrap:wrap;align-items:center;margin-top:24px}
-.modal{position:fixed;inset:0;background:var(--paper);z-index:100;display:none;flex-direction:column}
+.modal{position:fixed;inset:0;background:var(--paper);z-index:110;display:none;flex-direction:column}
 .modal.open{display:flex}
 .modal .mh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
 .modal .mb{flex:1;overflow:auto;padding:12px;display:flex;align-items:center}
@@ -715,3 +715,22 @@ html[data-hv="3"] .homehero>.ripples{top:auto;bottom:56px;left:max(20px,calc((10
 .route.r4 .rcard p{font-size:16px;font-weight:700;min-height:2.6em}
 @media(max-width:900px){.route.r4{grid-template-columns:1fr 1fr}.axes{grid-template-columns:1fr}.kvl>div{grid-template-columns:1fr;gap:6px}}
 @media(max-width:560px){.route.r4{grid-template-columns:1fr}}
+
+/* mobile map + full-resolution zoomable #mapmodal (v3) */
+body.modal-open{overflow:hidden}
+body.modal-open #bion{display:none!important}
+.mapbox .mapimg{width:100%;height:auto;display:block;cursor:zoom-in}
+.mapbox .mv[data-openmap]{cursor:zoom-in}
+#mapmodal .mh{gap:10px;flex-wrap:wrap}
+#mapmodal .mtools{display:flex;align-items:center;gap:6px;margin-left:auto;margin-right:6px}
+#mapmodal .mtools button{height:34px;min-width:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);font:500 13px Comfortaa,sans-serif;cursor:pointer}
+#mapmodal .mtools button.on{background:var(--moss);color:var(--paper);border-color:var(--moss)}
+#mapmodal .mb{display:block;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pinch-zoom pan-x pan-y;padding:0;background:var(--field)}
+#mapmodal .mb .mapzoom-wrap{min-width:100%;min-height:100%;display:flex;align-items:flex-start;justify-content:flex-start;padding:12px;box-sizing:border-box}
+#mapmodal .mb .mapzoom-img{display:block;width:auto;max-width:none;height:auto;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
+@media (max-width:768px){
+  .mapbox.prev.has-pic{max-height:none;overflow:visible}
+  .mapbox.prev.has-pic .maptabs{position:static;margin:0 0 10px;width:fit-content;background:var(--paper);border:1px solid var(--line);box-shadow:none}
+  .mapbox.prev.has-pic .mv{border-radius:var(--r-ph);overflow:hidden}
+  .mapbox.prev.has-pic .mapopen{display:flex;position:static;inset:auto;justify-content:center;padding:12px 0 0;background:none;z-index:auto}
+}
