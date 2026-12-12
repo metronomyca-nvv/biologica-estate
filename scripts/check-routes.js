@@ -18,6 +18,7 @@ const EXPECT = {
   '/mesta/minvody': 'Минеральные Воды',
   '/obekty': 'Объекты',
   '/obekty/moya-legenda': 'Моя Легенда',
+  '/obekty/azimut': 'AZIMUT',
   '/zhurnal': 'Журнал',
   '/zhurnal/kmv-sravnit': 'Кавминводы для жизни',
   '/zhurnal/rashody': 'какие расходы',
