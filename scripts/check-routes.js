@@ -27,6 +27,7 @@ const EXPECT = {
   '/zhurnal/vid-iz-okna': 'Вид из окна',
   '/zhurnal/zheleznovodsk': 'тишина, лес',
   '/zhurnal/moya-legenda': 'квартал на опушке гор',
+  '/zhurnal/azimut': 'сойти с поезда',
   '/zhurnal/r/Места': 'Места',
   '/zhurnal/r/Дома': 'Дома',
   '/zhurnal/r/Выбор и проверка': 'Выбор и проверка',
