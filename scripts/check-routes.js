@@ -429,7 +429,13 @@ async function browserChecks(port, routes) {
     await openAt(client.send, base + '/obekty/moya-legenda', '/obekty/moya-legenda');
     await sleep(500);
     await ev("(()=>{const s=document.createElement('style');s.textContent='.cookies{display:none!important}';document.head.appendChild(s)})()");
-    await ev("document.querySelector('#s6 .mapbox').scrollIntoView({block:'center'})");
+    await ev(`(async () => {
+      const box = document.querySelector('#s6 .mapbox');
+      const im = box.querySelector('img');
+      if (im) { im.loading = 'eager'; await im.decode().catch(()=>{}); }
+      const y = box.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({top: Math.max(0, y), behavior: 'instant'});
+    })()`);
     await sleep(400);
     const mobPre = await ev(`(() => {
       const box = document.querySelector('#s6 .mapbox');
