@@ -634,20 +634,20 @@ Object.assign(IMG,{
 'ml-env-2':'/media/ml/ml-site-vid-iz-okna-02-spalnya-3x2-1728x1152-biz.jpg',
 'ml-env-3':'/media/ml/ml-site-vid-iz-okna-03-kuhnya-stolovaya-3x2-1728x1152-biz.jpg',
 'ml-env-4':'/media/ml/ml-site-vid-iz-okna-04-kabinet-3x2-1728x1152-biz.jpg',
-'ml-plan-27-3-2d':'/media/ml/ml-plan-studiya-27-3-2d-4x3-1600x1200.webp',
-'ml-plan-27-3-3d':'/media/ml/ml-plan-studiya-27-3-3d-4x3-1600x1200.webp',
-'ml-plan-34-7-2d':'/media/ml/ml-plan-1k-34-7-2d-4x3-1600x1200.webp',
-'ml-plan-34-7-3d':'/media/ml/ml-plan-1k-34-7-3d-4x3-1600x1200.webp',
+'ml-plan-27-3-2d':'/media/ml/ml-plan-studiya-27-3-2d-3x4-1200x1600.webp',
+'ml-plan-27-3-3d':'/media/ml/ml-plan-studiya-27-3-3d-3x4-1200x1600.webp',
+'ml-plan-34-7-2d':'/media/ml/ml-plan-1k-34-7-2d-3x4-1200x1600.webp',
+'ml-plan-34-7-3d':'/media/ml/ml-plan-1k-34-7-3d-3x4-1200x1600.webp',
 'ml-plan-45-3-2d':'/media/ml/ml-plan-1k-45-3-2d-4x3-1600x1200.webp',
 'ml-plan-45-3-3d':'/media/ml/ml-plan-1k-45-3-3d-4x3-1600x1200.webp',
 'ml-plan-55-5-2d':'/media/ml/ml-plan-2k-55-5-2d-4x3-1600x1200.webp',
 'ml-plan-55-5-3d':'/media/ml/ml-plan-2k-55-5-3d-4x3-1600x1200.webp',
-'ml-plan-71-3-2d':'/media/ml/ml-plan-2k-71-3-2d-4x3-1600x1200.webp',
-'ml-plan-71-3-3d':'/media/ml/ml-plan-2k-71-3-3d-4x3-1600x1200.webp',
+'ml-plan-71-3-2d':'/media/ml/ml-plan-2k-71-3-2d-3x4-1200x1600.webp',
+'ml-plan-71-3-3d':'/media/ml/ml-plan-2k-71-3-3d-3x4-1200x1600.webp',
 'ml-plan-86-1-2d':'/media/ml/ml-plan-3k-86-1-2d-4x3-1600x1200.webp',
 'ml-plan-86-1-3d':'/media/ml/ml-plan-3k-86-1-3d-4x3-1600x1200.webp',
-'ml-plan-96-8-2d':'/media/ml/ml-plan-3k-96-8-2d-4x3-1600x1200.webp',
-'ml-plan-96-8-3d':'/media/ml/ml-plan-3k-96-8-3d-4x3-1600x1200.webp',
+'ml-plan-96-8-2d':'/media/ml/ml-plan-3k-96-8-2d-3x4-1200x1600.webp',
+'ml-plan-96-8-3d':'/media/ml/ml-plan-3k-96-8-3d-3x4-1200x1600.webp',
 'ml-mat-cover':'/media/ml/ml-mat-v3-cover-16x9-1920x1080-biz.jpg',
 'ml-mat-card':'/media/ml/ml-mat-v3-cover-card-3x2-1200x800-biz.jpg',
 'ml-mat-ill-1':'/media/ml/ml-mat-v3-ill-01-doroga-1600x900.jpg',
@@ -1288,7 +1288,7 @@ function bind(s,q){
  $$('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();const el=document.getElementById(a.dataset.go);if(el)el.scrollIntoView({behavior:smoothB(),block:'start'});const d=a.closest('details');if(d)d.open=false});
  $$('[data-mt]').forEach(b=>b.onclick=()=>{const box=b.closest('.mapbox');box.querySelectorAll('[data-mt]').forEach(x=>x.classList.toggle('on',x===b));box.querySelector('.where').classList.toggle('hide',b.dataset.mt!=='where');box.querySelector('.inside').classList.toggle('hide',b.dataset.mt!=='inside')});
  $$('[data-openmap]').forEach(b=>b.onclick=()=>{const box=b.closest('.mapbox');const vis=box.querySelector('.mv:not(.hide)');$('#mapmodal .mb').innerHTML=vis.innerHTML;$('#mapmodal').classList.add('open')});
- $$('[data-plan]').forEach(b=>b.onclick=()=>{const p2=b.dataset.plan,p3=b.dataset.plan3d,cap=b.dataset.plancap;$('#planmodal .mb').innerHTML=`<div style="margin:auto;max-width:1000px;width:100%">${p3?`<div class="chips" style="margin-bottom:14px"><button class="chip on" type="button" data-pm="2d">2D чертёж</button><button class="chip" type="button" data-pm="3d">3D план</button></div>`:''}<figure style="margin:0"><img id="planimg" src="${IMG[p2]}" alt="${cap}" style="width:100%;height:auto;display:block;border-radius:12px"><figcaption class="cap">${cap} · Планировка застройщика</figcaption></figure></div>`;$('#planmodal').querySelectorAll('[data-pm]').forEach(t=>t.onclick=()=>{$('#planmodal').querySelectorAll('[data-pm]').forEach(x=>x.classList.toggle('on',x===t));$('#planimg').src=IMG[t.dataset.pm==='3d'?p3:p2]});$('#planmodal').classList.add('open')});
+ $$('[data-plan]').forEach(b=>b.onclick=()=>{const p2=b.dataset.plan,p3=b.dataset.plan3d,cap=b.dataset.plancap;$('#planmodal .mb').innerHTML=`<div style="margin:auto;max-width:1000px;width:100%">${p3?`<div class="chips" style="margin-bottom:14px;justify-content:center"><button class="chip on" type="button" data-pm="2d">2D чертёж</button><button class="chip" type="button" data-pm="3d">3D план</button></div>`:''}<figure style="margin:0"><img id="planimg" src="${IMG[p2]}" alt="${cap}" style="max-height:78vh;width:auto;max-width:100%;height:auto;margin:0 auto;display:block;border-radius:12px"><figcaption class="cap" style="text-align:center">${cap} · Планировка застройщика</figcaption></figure></div>`;$('#planmodal').querySelectorAll('[data-pm]').forEach(t=>t.onclick=()=>{$('#planmodal').querySelectorAll('[data-pm]').forEach(x=>x.classList.toggle('on',x===t));$('#planimg').src=IMG[t.dataset.pm==='3d'?p3:p2]});$('#planmodal').classList.add('open')});
  $$('[data-pdf]').forEach(b=>b.onclick=()=>toast('В прототипе PDF не формируется — в релизе скачивание без регистрации'));
  $$('[data-listen]').forEach(b=>b.onclick=()=>toast('Аудиоверсия книги — в релизе здесь откроется плеер'));
  $$('[data-sub]').forEach(b=>b.onclick=()=>toast('Сообщим, когда книга выйдет'));
