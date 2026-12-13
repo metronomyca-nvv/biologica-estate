@@ -19,6 +19,11 @@ const EXPECT = {
   '/obekty': 'Объекты',
   '/obekty/moya-legenda': 'Моя Легенда',
   '/obekty/azimut': 'AZIMUT',
+  '/obekty/novyj-pyatigorsk': 'Новый Пятигорск',
+  '/obekty/lermontov-park': 'Лермонтов Парк',
+  '/obekty/zhivopisnyj': 'Живописный',
+  '/obekty/volna': 'Волна',
+  '/obekty/titul': 'Титул',
   '/zhurnal': 'Журнал',
   '/zhurnal/kmv-sravnit': 'Кавминводы для жизни',
   '/zhurnal/rashody': 'какие расходы',
@@ -27,6 +32,11 @@ const EXPECT = {
   '/zhurnal/vid-iz-okna': 'Вид из окна',
   '/zhurnal/zheleznovodsk': 'тишина, лес',
   '/zhurnal/moya-legenda': 'квартал на опушке гор',
+  '/zhurnal/titul': 'Кисловодск начинается пешком',
+  '/zhurnal/volna': 'свой берег',
+  '/zhurnal/zhivopisnyj': 'стоит Бештау',
+  '/zhurnal/lermontov-park': 'открытым небом',
+  '/zhurnal/novyj-pyatigorsk': 'гора над крышами',
   '/zhurnal/azimut': 'сойти с поезда',
   '/zhurnal/r/Места': 'Места',
   '/zhurnal/r/Дома': 'Дома',
@@ -495,6 +505,66 @@ async function browserChecks(port, routes) {
     const ashot = await client.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(artDir, 'moya-legenda-article.png'), Buffer.from(ashot.data, 'base64'));
     checked.push('скриншот ' + path.join(artDir, 'moya-legenda-article.png'));
+
+    await openAt(client.send, base + '/zhurnal/titul', '/zhurnal/titul');
+    { const a = (await client.send('Runtime.evaluate', { expression: `(() => {
+        const t = document.querySelector('#app').innerText;
+        const imgs = [...document.querySelectorAll('#app img')].map(i => ({src: i.getAttribute('src')||'', ok: i.complete && i.naturalWidth > 0}));
+        return {t, imgs, link: !!document.querySelector('#app a[href="/obekty/titul"]')};
+      })()`, returnByValue: true })).result.value;
+      const miss = ["от которого Кисловодск начинается пешком"].filter(x => !a.t.includes(x));
+      const ban = ['₽', 'млн', '[цена', '[подпись', '[после', '/obekty/titul.'].filter(x => a.t.includes(x));
+      const own = a.imgs.filter(i => i.src.includes('/media/titul/'));
+      if (miss.length || ban.length || !a.link || own.length < 4 || own.some(i => !i.ok)) failures.push('Статья titul: нет [' + miss.join(', ') + '] лишнее [' + ban.join(', ') + '] link=' + a.link + ' imgs=' + JSON.stringify(own));
+      else checked.push('статья /zhurnal/titul (текст, без цен, ' + own.length + ' кадра, ссылка /obekty/titul)'); }
+
+    await openAt(client.send, base + '/zhurnal/volna', '/zhurnal/volna');
+    { const a = (await client.send('Runtime.evaluate', { expression: `(() => {
+        const t = document.querySelector('#app').innerText;
+        const imgs = [...document.querySelectorAll('#app img')].map(i => ({src: i.getAttribute('src')||'', ok: i.complete && i.naturalWidth > 0}));
+        return {t, imgs, link: !!document.querySelector('#app a[href="/obekty/volna"]')};
+      })()`, returnByValue: true })).result.value;
+      const miss = ["дом, у которого есть свой берег"].filter(x => !a.t.includes(x));
+      const ban = ['₽', 'млн', '[цена', '[подпись', '[после', '/obekty/volna.'].filter(x => a.t.includes(x));
+      const own = a.imgs.filter(i => i.src.includes('/media/volna/'));
+      if (miss.length || ban.length || !a.link || own.length < 4 || own.some(i => !i.ok)) failures.push('Статья volna: нет [' + miss.join(', ') + '] лишнее [' + ban.join(', ') + '] link=' + a.link + ' imgs=' + JSON.stringify(own));
+      else checked.push('статья /zhurnal/volna (текст, без цен, ' + own.length + ' кадра, ссылка /obekty/volna)'); }
+
+    await openAt(client.send, base + '/zhurnal/zhivopisnyj', '/zhurnal/zhivopisnyj');
+    { const a = (await client.send('Runtime.evaluate', { expression: `(() => {
+        const t = document.querySelector('#app').innerText;
+        const imgs = [...document.querySelectorAll('#app img')].map(i => ({src: i.getAttribute('src')||'', ok: i.complete && i.naturalWidth > 0}));
+        return {t, imgs, link: !!document.querySelector('#app a[href="/obekty/zhivopisnyj"]')};
+      })()`, returnByValue: true })).result.value;
+      const miss = ["квартал, над которым стоит Бештау"].filter(x => !a.t.includes(x));
+      const ban = ['₽', 'млн', '[цена', '[подпись', '[после', '/obekty/zhivopisnyj.'].filter(x => a.t.includes(x));
+      const own = a.imgs.filter(i => i.src.includes('/media/zhivopisnyj/'));
+      if (miss.length || ban.length || !a.link || own.length < 4 || own.some(i => !i.ok)) failures.push('Статья zhivopisnyj: нет [' + miss.join(', ') + '] лишнее [' + ban.join(', ') + '] link=' + a.link + ' imgs=' + JSON.stringify(own));
+      else checked.push('статья /zhurnal/zhivopisnyj (текст, без цен, ' + own.length + ' кадра, ссылка /obekty/zhivopisnyj)'); }
+
+    await openAt(client.send, base + '/zhurnal/lermontov-park', '/zhurnal/lermontov-park');
+    { const a = (await client.send('Runtime.evaluate', { expression: `(() => {
+        const t = document.querySelector('#app').innerText;
+        const imgs = [...document.querySelectorAll('#app img')].map(i => ({src: i.getAttribute('src')||'', ok: i.complete && i.naturalWidth > 0}));
+        return {t, imgs, link: !!document.querySelector('#app a[href="/obekty/lermontov-park"]')};
+      })()`, returnByValue: true })).result.value;
+      const miss = ["квартал под открытым небом Предгорья"].filter(x => !a.t.includes(x));
+      const ban = ['₽', 'млн', '[цена', '[подпись', '[после', '/obekty/lermontov-park.'].filter(x => a.t.includes(x));
+      const own = a.imgs.filter(i => i.src.includes('/media/lermontov-park/'));
+      if (miss.length || ban.length || !a.link || own.length < 4 || own.some(i => !i.ok)) failures.push('Статья lermontov-park: нет [' + miss.join(', ') + '] лишнее [' + ban.join(', ') + '] link=' + a.link + ' imgs=' + JSON.stringify(own));
+      else checked.push('статья /zhurnal/lermontov-park (текст, без цен, ' + own.length + ' кадра, ссылка /obekty/lermontov-park)'); }
+
+    await openAt(client.send, base + '/zhurnal/novyj-pyatigorsk', '/zhurnal/novyj-pyatigorsk');
+    { const a = (await client.send('Runtime.evaluate', { expression: `(() => {
+        const t = document.querySelector('#app').innerText;
+        const imgs = [...document.querySelectorAll('#app img')].map(i => ({src: i.getAttribute('src')||'', ok: i.complete && i.naturalWidth > 0}));
+        return {t, imgs, link: !!document.querySelector('#app a[href="/obekty/novyj-pyatigorsk"]')};
+      })()`, returnByValue: true })).result.value;
+      const miss = ["город для своих и гора над крышами"].filter(x => !a.t.includes(x));
+      const ban = ['₽', 'млн', '[цена', '[подпись', '[после', '/obekty/novyj-pyatigorsk.'].filter(x => a.t.includes(x));
+      const own = a.imgs.filter(i => i.src.includes('/media/novy-pyatigorsk/'));
+      if (miss.length || ban.length || !a.link || own.length < 4 || own.some(i => !i.ok)) failures.push('Статья novyj-pyatigorsk: нет [' + miss.join(', ') + '] лишнее [' + ban.join(', ') + '] link=' + a.link + ' imgs=' + JSON.stringify(own));
+      else checked.push('статья /zhurnal/novyj-pyatigorsk (текст, без цен, ' + own.length + ' кадра, ссылка /obekty/novyj-pyatigorsk)'); }
 
     // Удалённые демо-объекты: старый адрес открывается и ведёт на каталог /obekty.
     for (const old of LEGACY_DEMO) {
