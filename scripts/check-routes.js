@@ -3,10 +3,12 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { start } = require('./serve');
-const { fallbackStyle } = require('./routes');
+const { fallbackStyle, LEGACY_ZHURNAL } = require('./routes');
 
 // Удалённые демо-объекты: старые адреса отдаются и переадресуют на каталог /obekty.
 const LEGACY_DEMO = ['/obekty/tikhiy-sklon', '/obekty/posyolok-beshtau', '/obekty/kvartal-mashuk'];
+// Снятые демо-статьи журнала и опустевшая рубрика: старые адреса отдаются и переадресуют на /zhurnal.
+const LEGACY_ZHURNAL_ROUTES = LEGACY_ZHURNAL;
 const EXPECT = {
   '/': 'Недвижимость состояния',
   '/mesta': 'Библиотека мест',
@@ -26,10 +28,7 @@ const EXPECT = {
   '/obekty/titul': 'Титул',
   '/zhurnal': 'Журнал',
   '/zhurnal/kmv-sravnit': 'Кавминводы для жизни',
-  '/zhurnal/rashody': 'какие расходы',
-  '/zhurnal/zastroyshik': 'спросить у застройщика',
   '/zhurnal/kislovodsk-noyabr': 'вне сезона',
-  '/zhurnal/vid-iz-okna': 'Вид из окна',
   '/zhurnal/zheleznovodsk': 'тишина, лес',
   '/zhurnal/moya-legenda': 'квартал на опушке гор',
   '/zhurnal/titul': 'Кисловодск начинается пешком',
@@ -41,7 +40,6 @@ const EXPECT = {
   '/zhurnal/r/Места': 'Места',
   '/zhurnal/r/Дома': 'Дома',
   '/zhurnal/r/Выбор и проверка': 'Выбор и проверка',
-  '/zhurnal/r/Владение': 'Владение',
   '/zhurnal/r/Жизнь и состояние': 'Жизнь и состояние',
   '/my': 'Мы — Биологика',
   '/my/kak-my-rabotaem': 'Мы — Биологика',
@@ -252,7 +250,7 @@ async function browserChecks(port, routes) {
     } else checked.push('обновление /obekty');
 
     for (const route of routes) {
-      if (LEGACY_DEMO.includes(route)) continue;
+      if (LEGACY_DEMO.includes(route) || LEGACY_ZHURNAL_ROUTES.includes(route)) continue;
       const page = await openAt(client.send, base + encodeURI(route), route);
       const needle = EXPECT[route];
       const shown = page.title + ' ' + page.h1;
@@ -571,6 +569,23 @@ async function browserChecks(port, routes) {
       const moved = await openAt(client.send, base + old, '/obekty');
       if (moved.hash || !moved.h1.includes('Дома и квартиры')) failures.push('старый адрес ' + old + ' не ведёт на /obekty: ' + JSON.stringify(moved));
       else checked.push(old + ' → /obekty');
+    }
+
+    // Снятые демо-статьи журнала и пустая рубрика: старый адрес открывается и ведёт на /zhurnal.
+    for (const old of LEGACY_ZHURNAL_ROUTES) {
+      const moved = await openAt(client.send, base + encodeURI(old), '/zhurnal');
+      if (moved.hash || !moved.h1.includes('О местах, домах и жизни')) failures.push('старый адрес ' + old + ' не ведёт на /zhurnal: ' + JSON.stringify(moved));
+      else checked.push(old + ' → /zhurnal');
+    }
+    const journalCards = (await client.send('Runtime.evaluate', {
+      expression: "[...document.querySelectorAll('#app a[href^=\"/zhurnal/\"]')].map(a => a.getAttribute('href'))",
+      returnByValue: true
+    })).result.value;
+    const demoLeft = journalCards.filter(h => LEGACY_ZHURNAL_ROUTES.includes(decodeURI(h)));
+    if (demoLeft.length) failures.push('в журнале остались снятые статьи: ' + demoLeft.join(', '));
+    else checked.push('журнал без снятых статей, ссылок на статьи: ' + new Set(journalCards).size);
+    for (const keep of ['/zhurnal/kmv-sravnit', '/zhurnal/kislovodsk-noyabr']) {
+      if (!journalCards.includes(keep)) failures.push('в журнале нет карточки ' + keep);
     }
 
     const catalogPage = await openAt(client.send, base + '/obekty', '/obekty');

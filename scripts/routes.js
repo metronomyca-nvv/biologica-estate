@@ -66,6 +66,10 @@ function isPagePath(p) {
   return true;
 }
 
+// Снятые демо-статьи журнала (решение Вити 13.12.2026) и опустевшая рубрика: адрес отдаётся
+// и сразу переадресует на /zhurnal (meta refresh + скрипт в <head>), статья там не открывается.
+const LEGACY_ZHURNAL = ['/zhurnal/rashody', '/zhurnal/zastroyshik', '/zhurnal/vid-iz-okna', '/zhurnal/r/Владение'];
+
 function routesFromHtml(src) {
   const places = topLevelKeys(src, 'PLACES');
   const objects = topLevelKeys(src, 'OBJECTS');
@@ -90,6 +94,7 @@ function routesFromHtml(src) {
   add('/zhurnal');
   mats.forEach(id => add('/zhurnal/' + id));
   rubs.forEach(r => add('/zhurnal/r/' + r));
+  LEGACY_ZHURNAL.forEach(p => add(p));
   add('/my');
   add('/my/kak-my-rabotaem');
   add('/my/stoimost');
@@ -150,7 +155,10 @@ function applyOg(html, bare) {
 function htmlForRoute(indexHtml, routePath) {
   const bare = !routePath || routePath === '/' ? '/' : String(routePath).replace(/\/+$/, '');
   if (bare === '/') return indexHtml;
-  const html = applyOg(indexHtml, bare);
+  let html = applyOg(indexHtml, bare);
+  if (LEGACY_ZHURNAL.includes(bare)) {
+    html = html.replace('<head>', '<head><meta http-equiv="refresh" content="0; url=/zhurnal"><meta name="robots" content="noindex">');
+  }
   const at = html.indexOf('</head>');
   if (at < 0) throw new Error('В index.html нет </head>');
   return html.slice(0, at) + fallbackStyle(bare) + html.slice(at);
@@ -167,13 +175,15 @@ function assertCatalog(info) {
   };
   ['kislovodsk', 'pyatigorsk', 'essentuki', 'zheleznovodsk', 'minvody'].forEach(id => need(info.places, id, 'места'));
   ['moya-legenda'].forEach(id => need(info.objects, id, 'объекта'));
-  ['kmv-sravnit', 'rashody', 'zastroyshik', 'kislovodsk-noyabr', 'vid-iz-okna', 'zheleznovodsk'].forEach(id => need(info.mats, id, 'материала'));
-  ['Места', 'Дома', 'Выбор и проверка', 'Владение', 'Жизнь и состояние'].forEach(id => need(info.rubs, id, 'рубрики'));
-  ['/mesta', '/mesta/kmv', '/mesta/kislovodsk', '/obekty', '/obekty/tikhiy-sklon', '/obekty/posyolok-beshtau', '/obekty/kvartal-mashuk', '/obekty/moya-legenda', '/zhurnal', '/zhurnal/kmv-sravnit', '/zhurnal/r/Места', '/zhurnal/r/Выбор и проверка', '/my', '/my/kak-my-rabotaem', '/my/stoimost', '/otzyvy', '/forma'].forEach(id => need(info.routes, id, 'адреса'));
+  ['kmv-sravnit', 'kislovodsk-noyabr', 'zheleznovodsk'].forEach(id => need(info.mats, id, 'материала'));
+  ['rashody', 'zastroyshik', 'vid-iz-okna'].forEach(id => { if (info.mats.includes(id)) throw new Error('Снятая статья снова в каталоге: ' + id); });
+  ['Места', 'Дома', 'Выбор и проверка', 'Жизнь и состояние'].forEach(id => need(info.rubs, id, 'рубрики'));
+  ['/mesta', '/mesta/kmv', '/mesta/kislovodsk', '/obekty', '/obekty/tikhiy-sklon', '/obekty/posyolok-beshtau', '/obekty/kvartal-mashuk', '/obekty/moya-legenda', '/zhurnal', '/zhurnal/kmv-sravnit', '/zhurnal/r/Места', '/zhurnal/r/Выбор и проверка', ...LEGACY_ZHURNAL, '/my', '/my/kak-my-rabotaem', '/my/stoimost', '/otzyvy', '/forma'].forEach(id => need(info.routes, id, 'адреса'));
   if (!info.spageIds.includes('/')) throw new Error('В статической копии нет главной');
 }
 
 module.exports = {
+  LEGACY_ZHURNAL,
   routesFromHtml,
   htmlForRoute,
   fallbackStyle,
