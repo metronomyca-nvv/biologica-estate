@@ -1,0 +1,5 @@
+required-blocks.json @metronomyca-nvv
+required-blocks-exceptions.json @metronomyca-nvv
+known-gaps.json @metronomyca-nvv
+scripts/check-required-blocks.js @metronomyca-nvv
+.github/workflows/ @metronomyca-nvv
