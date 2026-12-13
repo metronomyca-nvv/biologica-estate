@@ -66,6 +66,9 @@ function isPagePath(p) {
   return true;
 }
 
+// Снятые демо-статьи журнала и опустевшая рубрика «Владение»: старые адреса отдаются и переадресуют на /zhurnal.
+const LEGACY_ZHURNAL = ['/zhurnal/vid-iz-okna', '/zhurnal/rashody', '/zhurnal/zastroyshik', '/zhurnal/r/Владение'];
+
 function routesFromHtml(src) {
   const places = topLevelKeys(src, 'PLACES');
   const objects = topLevelKeys(src, 'OBJECTS');
@@ -90,6 +93,7 @@ function routesFromHtml(src) {
   add('/zhurnal');
   mats.forEach(id => add('/zhurnal/' + id));
   rubs.forEach(r => add('/zhurnal/r/' + r));
+  LEGACY_ZHURNAL.forEach(p => add(p));
   add('/my');
   add('/my/kak-my-rabotaem');
   add('/my/stoimost');
@@ -167,13 +171,16 @@ function assertCatalog(info) {
   };
   ['kislovodsk', 'pyatigorsk', 'essentuki', 'zheleznovodsk', 'minvody'].forEach(id => need(info.places, id, 'места'));
   ['moya-legenda'].forEach(id => need(info.objects, id, 'объекта'));
-  ['kmv-sravnit', 'rashody', 'zastroyshik', 'kislovodsk-noyabr', 'vid-iz-okna', 'zheleznovodsk'].forEach(id => need(info.mats, id, 'материала'));
-  ['Места', 'Дома', 'Выбор и проверка', 'Владение', 'Жизнь и состояние'].forEach(id => need(info.rubs, id, 'рубрики'));
-  ['/mesta', '/mesta/kmv', '/mesta/kislovodsk', '/obekty', '/obekty/tikhiy-sklon', '/obekty/posyolok-beshtau', '/obekty/kvartal-mashuk', '/obekty/moya-legenda', '/zhurnal', '/zhurnal/kmv-sravnit', '/zhurnal/r/Места', '/zhurnal/r/Выбор и проверка', '/my', '/my/kak-my-rabotaem', '/my/stoimost', '/otzyvy', '/forma'].forEach(id => need(info.routes, id, 'адреса'));
+  ['azimut', 'titul', 'volna', 'zhivopisnyj', 'lermontov-park', 'novyj-pyatigorsk', 'moya-legenda', 'kmv-sravnit', 'kislovodsk-noyabr', 'zheleznovodsk'].forEach(id => need(info.mats, id, 'материала'));
+  LEGACY_ZHURNAL.slice(0, 3).forEach(id => { if (info.mats.includes(id.split('/').pop())) throw new Error('В каталоге остался снятый материал: ' + id); });
+  if (info.rubs.includes('Владение')) throw new Error('В каталоге осталась пустая рубрика: Владение');
+  ['Места', 'Дома', 'Выбор и проверка', 'Жизнь и состояние'].forEach(id => need(info.rubs, id, 'рубрики'));
+  ['/mesta', '/mesta/kmv', '/mesta/kislovodsk', '/obekty', '/obekty/tikhiy-sklon', '/obekty/posyolok-beshtau', '/obekty/kvartal-mashuk', '/obekty/moya-legenda', '/zhurnal', '/zhurnal/kmv-sravnit', '/zhurnal/r/Места', '/zhurnal/r/Выбор и проверка', ...LEGACY_ZHURNAL, '/my', '/my/kak-my-rabotaem', '/my/stoimost', '/otzyvy', '/forma'].forEach(id => need(info.routes, id, 'адреса'));
   if (!info.spageIds.includes('/')) throw new Error('В статической копии нет главной');
 }
 
 module.exports = {
+  LEGACY_ZHURNAL,
   routesFromHtml,
   htmlForRoute,
   fallbackStyle,
