@@ -153,8 +153,9 @@ function applyOg(html, bare) {
 
 function htmlForRoute(indexHtml, routePath) {
   const bare = !routePath || routePath === '/' ? '/' : String(routePath).replace(/\/+$/, '');
-  if (bare === '/') return indexHtml;
-  const html = applyOg(indexHtml, bare);
+  // SEO: свой head и только свой раздел статической копии (scripts/seo.js).
+  if (bare === '/') return require('./seo').applySeo(indexHtml, '/', indexHtml);
+  const html = require('./seo').applySeo(applyOg(indexHtml, bare), bare, indexHtml);
   const at = html.indexOf('</head>');
   if (at < 0) throw new Error('В index.html нет </head>');
   return html.slice(0, at) + fallbackStyle(bare) + html.slice(at);

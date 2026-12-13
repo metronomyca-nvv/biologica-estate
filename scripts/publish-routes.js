@@ -51,6 +51,9 @@ const pages = info.routes.map(route => ({
   key: route.replace(/^\//, ''),
   body: htmlForRoute(src, route)
 }));
+// Главная: upload-site.sh кладёт index.html как есть (он же страница 404), а по адресу «/»
+// отдаём версию с SEO-разметкой и только разделом главной.
+putExact('index.html', htmlForRoute(src, '/'));
 for (const page of pages) putExact(page.key, page.body);
 for (const page of pages) putSlash(page.key + '/', page.body);
 fs.rmSync(tmp, { recursive: true, force: true });
