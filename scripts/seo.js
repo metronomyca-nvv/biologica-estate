@@ -29,6 +29,10 @@ function siteData(src) {
   return ctx.__d;
 }
 
+function verification() {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'seo', 'verification.json'), 'utf8')); } catch (e) { return {}; }
+}
+
 function pagesMeta() {
   return JSON.parse(fs.readFileSync(path.join(ROOT, 'seo', 'pages.json'), 'utf8'));
 }
@@ -123,6 +127,11 @@ function headTags(src, route) {
   const d = siteData(src);
   let t = '<link rel="canonical" href="' + esc(m.canonical) + '">';
   if (m.noindex) t += '<meta name="robots" content="noindex, follow">';
+  // Коды подтверждения и счётчик (seo/verification.json; коды даст Витя). Пустое поле — тега нет.
+  const v = verification();
+  if (v.yandex) t += '<meta name="yandex-verification" content="' + esc(v.yandex) + '">';
+  if (v.google) t += '<meta name="google-site-verification" content="' + esc(v.google) + '">';
+  if (/^\d+$/.test(String(v.metrika || ''))) t += '<script src="https://mc.yandex.ru/metrika/tag.js" async><\/script><script>window.ym=window.ym||function(){(ym.a=ym.a||[]).push(arguments)};ym.l=+new Date;ym(' + v.metrika + ',"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true})<\/script>';
   t += '<script type="application/ld+json" id="ld-json">' + jsonLd(m.target, m, d) + '<\/script>';
   return { m, tags: t };
 }
