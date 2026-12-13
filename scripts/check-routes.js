@@ -318,7 +318,7 @@ async function browserChecks(port, routes) {
     })()`);
     const wantH2 = ['Наш взгляд на объект','Профиль среды объекта','Место вокруг объекта','Основные характеристики','Планировки','Карта и как добраться','Возможные сценарии','Фотографии и связанные материалы','Обсудить ваш запрос','Прозрачность сведений'];
     if (JSON.stringify(legend.h2) !== JSON.stringify(wantH2)) failures.push('Моя Легенда: порядок разделов ' + JSON.stringify(legend.h2));
-    const need = ['Жилой комплекс «Моя Легенда»','Кисловодск','Рельеф','Вода','Ветер','Солнце','Ландшафт','Шум','ГК «ЮгСтройИнвест»','Многоквартирный жилой дом','эскроу в Сбербанке','I квартал 2030','30.04.2030','№ 26-001059, 26-001060, 26-001061, 26-001064, 26-001065','Студия · 27,3 м²','1-комнатная · 34,7 м²','1-комнатная · 45,3 м²','2-комнатная · 55,5 м²','2-комнатная · 71,3 м²','3-комнатная · 86,1 м²','3-комнатная · 96,8 м²','Планировка застройщика','Цены по запросу','Цены — по запросу','Уточнить объект','Обсудить ваш запрос','Постоянная жизнь','Вторая резиденция','Удалённая работа','Аренда','12.12.2026','Спецавтохозяйство','Виктор','Бионик'];
+    const need = ['Жилой комплекс «Моя Легенда»','Кисловодск','Рельеф','Вода','Ветер','Солнце','Ландшафт','Шум','ГК «ЮгСтройИнвест»','Многоквартирный жилой дом','эскроу в Сбербанке','I квартал 2030','30.04.2030','№ 26-001059, 26-001060, 26-001061, 26-001064, 26-001065','Студия · 27,3 м²','1-комнатная · 34,7 м²','1-комнатная · 45,3 м²','2-комнатная · 55,5 м²','2-комнатная · 71,3 м²','3-комнатная · 86,1 м²','3-комнатная · 96,8 м²','Цены по запросу','Цены — по запросу','Уточнить объект','Обсудить ваш запрос','Постоянная жизнь','Вторая резиденция','Удалённая работа','Аренда','12.12.2026','Спецавтохозяйство','Виктор','Бионик'];
     const ownLc = legend.own.toLowerCase();
     const miss = need.filter(s => !ownLc.includes(s.toLowerCase()));
     const ban = ['млн','₽','руб','ИНН','кадастров','Нашу работу оплачивает застройщик','OpenStreetMap','OSM','ODbL','Кому подойдёт','Кому может подойти','Литер','Вера,','Из командного разбора','Из диалога команды','Похожие объекты','предсказуем','7,4','22,4','Паспорт объекта'].filter(s => (legend.own + legend.html.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(s.toLowerCase()));
@@ -399,17 +399,19 @@ async function browserChecks(port, routes) {
         await w(150);
         const l3 = img.complete && img.naturalWidth > 0;
         const cap = m.querySelector('figcaption').textContent;
+        const src3 = !!document.querySelector('.ptile .src');
         m.querySelector('[data-pm="2d"]').click();
         const s2 = img.getAttribute('src');
         await w(250);
         const l2 = img.complete && img.naturalWidth > 0;
-        res.push({open: m.classList.contains('open'), s3, s2, l3, l2, cap, first3d: s3.includes('-3d-'), is2d: s2.includes('-2d-')});
+        const cap2 = m.querySelector('figcaption').textContent;
+        res.push({open: m.classList.contains('open'), s3, s2, l3, l2, cap, cap2, src3, first3d: s3.includes('-3d-'), is2d: s2.includes('-2d-')});
         m.querySelector('.x').click();
       }
       return res;
     })()`);
-    const popBad = pop.filter(p => !p.open || !p.first3d || !p.is2d || !p.l3 || !p.l2 || !p.cap.includes('Планировка застройщика'));
-    if (pop.length !== 7 || popBad.length) failures.push('Моя Легенда, попап: ' + JSON.stringify(popBad)); else checked.push('попап: клик по каждой из 7 плиток открывает 3D, переключатель на 2D, подпись «Планировка застройщика»');
+    const popBad = pop.filter(p => !p.open || !p.first3d || !p.is2d || !p.l3 || !p.l2 || /Планировка застройщика|Иллюстрация|По схеме застройщика|перерисовка/.test(p.cap + ' ' + p.cap2) || p.cap !== p.cap2 || p.src3);
+    if (pop.length !== 7 || popBad.length) failures.push('Моя Легенда, попап: ' + JSON.stringify(popBad)); else checked.push('попап: клик по каждой из 7 плиток открывает 3D, переключатель на 2D, подписи источника нет ни под планом, ни на плитках');
     // скриншоты попапа (плитка 2 — студия 27,3 узкая и плитка 45,3 -v2)
     for (const [idx, nm] of [[0, '27-3'], [2, '45-3']]) {
       await ev("document.querySelectorAll('.ptile')[" + idx + "].click()");
@@ -589,6 +591,50 @@ async function browserChecks(port, routes) {
       const moved = await openAt(client.send, base + old, '/obekty');
       if (moved.hash || !moved.h1.includes('Дома и квартиры')) failures.push('старый адрес ' + old + ' не ведёт на /obekty: ' + JSON.stringify(moved));
       else checked.push(old + ' → /obekty');
+    }
+
+    // ---- Остальные ЖК: планировки без подписи источника, ЛП без 34,0, Титул без неподтверждённой террасы ----
+    await client.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    const SRC_RE = /Планировка застройщика|Иллюстрация \(ИИ\)|По схеме застройщика|перерисовка/;
+    const PLAN_PAGES = [['/obekty/novyj-pyatigorsk', 3], ['/obekty/lermontov-park', 11], ['/obekty/zhivopisnyj', null], ['/obekty/volna', 5], ['/obekty/titul', null], ['/obekty/azimut', 4]];
+    for (const [route, expectN] of PLAN_PAGES) {
+      await openAt(client.send, base + route, route);
+      await sleep(500);
+      const pp = await ev(`(async () => {
+        const w = ms => new Promise(r => setTimeout(r, ms));
+        const sec = document.querySelector('#planirovki');
+        const tiles = [...document.querySelectorAll('.ptile')];
+        const data = JSON.parse(document.querySelector('#plandata').textContent);
+        const res = {n: tiles.length, nd: data.length, secText: sec ? sec.textContent : '', labels: tiles.map(t => t.querySelector('b').textContent), aria: tiles.map(t => t.getAttribute('aria-label')), tileSrc: !!document.querySelector('.ptile .src'), pop: []};
+        for (let i = 0; i < tiles.length; i++) {
+          tiles[i].click();
+          const m = document.querySelector('#planmodal');
+          const c3 = m.querySelector('figcaption').textContent;
+          m.querySelector('[data-pm="2d"]').click();
+          await w(40);
+          const c2 = m.querySelector('figcaption').textContent;
+          res.pop.push({open: m.classList.contains('open'), c3, c2, label: tiles[i].querySelector('b').textContent, sw: m.querySelectorAll('[data-pm]').length});
+          m.querySelector('.x').click();
+        }
+        res.pageText = document.body.innerText;
+        return res;
+      })()`);
+      const bad = [];
+      if (!pp.n || pp.n !== pp.nd || (expectN && pp.n !== expectN)) bad.push('плиток ' + pp.n + '/' + pp.nd);
+      if (pp.tileSrc || SRC_RE.test(pp.secText)) bad.push('подпись источника на плитках/в разделе');
+      const popBad = pp.pop.filter(p => !p.open || p.sw !== 2 || SRC_RE.test(p.c3 + ' ' + p.c2) || p.c3 !== p.label || p.c2 !== p.label);
+      if (popBad.length) bad.push('попап: ' + JSON.stringify(popBad.slice(0, 2)));
+      if (route === '/obekty/lermontov-park') {
+        if (/34,0/.test(pp.pageText) || pp.labels.some(l => /34,0/.test(l)) || pp.aria.some(l => /34,0/.test(l))) bad.push('на странице ЛП осталось 34,0');
+        if (!pp.labels.includes('Евро-2 · площадь уточняется')) bad.push('нет подписи «Евро-2 · площадь уточняется»');
+        if (!pp.labels.includes('Евро-1 · 22,3 м²') || !pp.labels.includes('Евро-1 · 29,0 м²')) bad.push('нет «Евро-1» у 22,3 / 29,0');
+      }
+      if (route === '/obekty/titul') {
+        if (!pp.labels.includes('Евро-3 · 135,13 м²') || !pp.labels.includes('Евро-1 · 46,49 м²')) bad.push('Титул: нет 135,13 / «Евро-1 · 46,49»');
+        if (/174,84/.test(pp.pageText)) bad.push('Титул: цифра террасы 174,84 не сверена с ПД, на странице быть не должна');
+      }
+      if (bad.length) failures.push(route + ', планировки: ' + bad.join('; '));
+      else checked.push(route + ': ' + pp.n + ' плиток, попап 3D/2D без подписи источника' + (route === '/obekty/lermontov-park' ? ', без 34,0' : '') + (route === '/obekty/titul' ? ', без неподтверждённой террасы 174,84' : ''));
     }
 
     const catalogPage = await openAt(client.send, base + '/obekty', '/obekty');
