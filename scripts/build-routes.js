@@ -27,3 +27,13 @@ const manifest = {
 fs.writeFileSync(path.join(outDir, 'routes.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log('Адреса без решётки: ' + info.routes.length);
 info.routes.forEach(route => console.log(route));
+
+// sitemap.xml в корне сайта: все страницы для поиска (без старых адресов-переадресаций).
+const { sitemap } = require('./seo');
+fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap(info.routes));
+const robots = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
+if (!/^Sitemap: https:\/\/biologica\.estate\/sitemap\.xml$/m.test(robots)) {
+  console.error('В robots.txt нет строки Sitemap');
+  process.exit(1);
+}
+console.log('sitemap.xml: ' + (sitemap(info.routes).match(/<loc>/g) || []).length + ' адресов');
