@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 # Сайт опубликован отдельно от почты. Записи MX и SPF этим файлом не управляются.
+
+Sitemap: https://biologica.estate/sitemap.xml

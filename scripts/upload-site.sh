@@ -67,8 +67,10 @@ done < <(find . -type f \
   -not -path './.github/*' \
   -not -path './scripts/*' \
   -not -path './dist/*' \
+  -not -path './seo/*' \
   -not -name '.nojekyll' \
   -not -name '.gitignore' \
+  -not -name '*.md' \
   -print0)
 
 if [ "$fail" != 0 ]; then
