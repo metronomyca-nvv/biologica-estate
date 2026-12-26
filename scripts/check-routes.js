@@ -11,8 +11,11 @@ const LEGACY_DEMO = ['/obekty/tikhiy-sklon', '/obekty/posyolok-beshtau', '/obekt
 const LEGACY_ZHURNAL_ROUTES = LEGACY_ZHURNAL;
 // Остаются: 7 статей ЖК и три материала журнала.
 const KEPT_ARTICLES = ['azimut', 'titul', 'volna', 'zhivopisnyj', 'lermontov-park', 'novyj-pyatigorsk', 'moya-legenda', 'kmv-sravnit', 'kislovodsk-noyabr', 'zheleznovodsk'];
+const pages = require('../seo/pages.json');
+const { CANON } = require('./seo');
+const expectedTitle = route => pages[CANON[route] || route].title;
 const EXPECT = {
-  '/': 'Недвижимость состояния',
+  '/': expectedTitle('/'),
   '/mesta': 'Библиотека мест',
   '/mesta/kmv': 'Кавказские Минеральные Воды',
   '/mesta/kislovodsk': 'Кисловодск',
@@ -62,6 +65,7 @@ async function httpChecks(port, routes) {
     if (res.status !== status) failures.push(urlPath + ' статус ' + res.status + ', ждали ' + status);
     return { res, body, type, text: body.toString('utf8') };
   }
+  if (/оплачивает\s+застройщик/i.test(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'))) failures.push('В index.html вернулась фраза об оплате');
   const home = await got('/', 200);
   if (!home.text.startsWith('<!doctype html>')) failures.push('главная не html');
   if (home.text.includes('id="bio-path"')) failures.push('на главной лишний стиль раздела');
@@ -166,6 +170,7 @@ const SNAP = `(() => {
     hash: location.hash,
     search: location.search,
     title: document.title,
+    rendered: !!document.querySelector('#app > *'),
     h1: v ? v.innerText.replace(/\\s+/g, ' ').trim() : '',
     nav: act ? act.getAttribute('data-n') : '',
     hashLinks: [...document.querySelectorAll('a[href^="#/"]')].length,
@@ -191,7 +196,7 @@ async function openAt(send, url, pathExpect) {
     try { last = await snap(send); }
     catch (e) { continue; }
     if (!last) continue;
-    if (decodeURI(last.path) === pathExpect && last.title.endsWith('— Биологика') && !last.hash) return last;
+    if (decodeURI(last.path) === pathExpect && last.title === expectedTitle(pathExpect) && last.rendered && !last.hash) return last;
   }
   throw new Error('Страница не открылась: ' + url + ' ' + JSON.stringify(last));
 }
@@ -215,7 +220,7 @@ async function browserChecks(port, routes) {
     });
     await sleep(100);
     const catalog = await snap(client.send);
-    if (catalog.path !== '/obekty' || catalog.hash || catalog.mark !== 1 || !catalog.h1.includes('Дома и квартиры')) {
+    if (catalog.title !== expectedTitle('/obekty') || catalog.path !== '/obekty' || catalog.hash || catalog.mark !== 1 || !catalog.h1.includes('Дома и квартиры')) {
       failures.push('клик в шапке не открыл /obekty без перезагрузки: ' + JSON.stringify(catalog) + ' href ' + clicked.result.value);
     } else checked.push('клик /obekty без перезагрузки');
     const card = await client.send('Runtime.evaluate', {
@@ -245,7 +250,7 @@ async function browserChecks(port, routes) {
     for (let i = 0; i < 50; i++) {
       await sleep(200);
       try { reloaded = await snap(client.send); } catch (e) { continue; }
-      if (reloaded && reloaded.path === '/obekty' && reloaded.title.endsWith('— Биологика') && reloaded.h1.includes('Дома и квартиры') && reloaded.mark === 0) break;
+      if (reloaded && reloaded.path === '/obekty' && reloaded.title === expectedTitle('/obekty') && reloaded.h1.includes('Дома и квартиры') && reloaded.mark === 0) break;
     }
     if (!reloaded || reloaded.path !== '/obekty' || !reloaded.h1.includes('Дома и квартиры')) {
       failures.push('обновление /obekty: ' + JSON.stringify(reloaded));
@@ -255,7 +260,7 @@ async function browserChecks(port, routes) {
       if (LEGACY_DEMO.includes(route) || LEGACY_ZHURNAL_ROUTES.includes(route)) continue;
       const page = await openAt(client.send, base + encodeURI(route), route);
       const needle = EXPECT[route];
-      const shown = page.title + ' ' + page.h1;
+      const shown = page.title + ' ' + page.h1 + (route === '/forma' ? ' ' + page.text : '');
       if (page.hashLinks || !page.sheets) {
         failures.push(route + ' hashLinks=' + page.hashLinks + ' sheets=' + page.sheets);
         continue;
@@ -321,7 +326,7 @@ async function browserChecks(port, routes) {
     const need = ['Жилой комплекс «Моя Легенда»','Кисловодск','Рельеф','Вода','Ветер','Солнце','Ландшафт','Шум','ГК «ЮгСтройИнвест»','Многоквартирный жилой дом','эскроу в Сбербанке','I квартал 2030','30.04.2030','№ 26-001059, 26-001060, 26-001061, 26-001064, 26-001065','Студия · 27,3 м²','1-комнатная · 34,7 м²','1-комнатная · 45,3 м²','2-комнатная · 55,5 м²','2-комнатная · 71,3 м²','3-комнатная · 86,1 м²','3-комнатная · 96,8 м²','Цены по запросу','Цены — по запросу','Уточнить объект','Обсудить ваш запрос','Постоянная жизнь','Вторая резиденция','Удалённая работа','Аренда','12.12.2026','Спецавтохозяйство','Виктор','Бионик'];
     const ownLc = legend.own.toLowerCase();
     const miss = need.filter(s => !ownLc.includes(s.toLowerCase()));
-    const ban = ['млн','₽','руб','ИНН','кадастров','Нашу работу оплачивает застройщик','OpenStreetMap','OSM','ODbL','Кому подойдёт','Кому может подойти','Литер','Вера,','Из командного разбора','Из диалога команды','Похожие объекты','предсказуем','7,4','22,4','Паспорт объекта'].filter(s => (legend.own + legend.html.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(s.toLowerCase()));
+    const ban = ['млн','₽','руб','ИНН','кадастров','OpenStreetMap','OSM','ODbL','Кому подойдёт','Кому может подойти','Литер','Вера,','Из командного разбора','Из диалога команды','Похожие объекты','предсказуем','7,4','22,4','Паспорт объекта'].filter(s => (legend.own + legend.html.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(s.toLowerCase()));
     const rangeRows = (legend.own.match(/от\s*\d+[,.]?\d*\s*до\s*\d+[,.]?\d*\s*м/g) || []).length + (legend.own.match(/\d+[,.]\d\s*[–-]\s*\d+[,.]\d\s*м²/g) || []).length;
     if (miss.length || ban.length || rangeRows || !String(legend.src).includes('/media/ml/ml-site-hero-1920x860_bez-podpisi.jpg') || legend.tag !== 'Визуализация застройщика') {
       failures.push('Моя Легенда: нет [' + miss.join(', ') + '] лишнее [' + ban.join(', ') + '] диапазонов=' + rangeRows + ' src=' + legend.src + ' tag=' + legend.tag);

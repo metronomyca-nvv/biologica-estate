@@ -67,6 +67,7 @@ done < <(find . -type f \
   -not -path './.github/*' \
   -not -path './scripts/*' \
   -not -path './dist/*' \
+  -not -path './seo/*' \
   -not -name '.nojekyll' \
   -not -name '.gitignore' \
   -print0)
