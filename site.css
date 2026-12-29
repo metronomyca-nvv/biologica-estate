@@ -734,3 +734,16 @@ body.modal-open #bion{display:none!important}
   .mapbox.prev.has-pic .mv{border-radius:var(--r-ph);overflow:hidden}
   .mapbox.prev.has-pic .mapopen{display:flex;position:static;inset:auto;justify-content:center;padding:12px 0 0;background:none;z-index:auto}
 }
+
+/* согласия и настройки cookies */
+label.chk input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--moss)}
+label.chk input:focus-visible,.cookies button:focus-visible,.bion-consent button:focus-visible,[data-ck-open]:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+label.chk span{min-width:0;overflow-wrap:anywhere}
+.legal-ph{white-space:normal}
+.revconsents{margin-top:4px}
+.revpub{font-size:13px}
+.bion-consent{align-self:stretch;border:1px solid var(--line2);border-radius:16px;padding:10px 12px;background:#fff;font-size:13px}
+.bion-consent label.chk{margin-top:0;font-size:13px;line-height:1.4}
+.bion-consent-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.bion-consent-err{margin:8px 0 0;color:#9a3b2f;font-size:13px}
+.forma-legal{margin:28px 0 0;font-size:14px;color:var(--gray);display:flex;gap:8px;flex-wrap:wrap}
