@@ -1,0 +1,34 @@
+{
+  "version": "pilot-0.1",
+  "mode": "B",
+  "placeholders": "пример, название подставим|визуал готовится|заглушк|lorem|todo|undefined|null",
+  "objects": [
+    {"id": "Z1", "title": "Первый экран", "fields": ["name", "type", "place", "img", "meaning", "stage", "date", "vis"], "rule": "строки не пусты, место существует, визуал не заглушка", "severity": "block"},
+    {"id": "Z2", "title": "Коротко", "fields": ["points", "meaning", "scen", "warn"], "rule": "три непустые строки", "severity": "block"},
+    {"id": "Z3", "title": "Наш взгляд", "fields": ["three"], "rule": "ровно три реплики: Виктор, Мария, Диана, у каждой имя и текст", "severity": "block"},
+    {"id": "Z4", "title": "Среда", "fields": ["env"], "rule": "непустая строка", "severity": "block"},
+    {"id": "Z5", "title": "Место вокруг", "fields": ["place"], "rule": "место есть, название, состояние, строка и картинка не пусты", "severity": "block"},
+    {"id": "Z6", "title": "Характеристики", "fields": ["facts"], "rule": "хотя бы одна строка, название и значение не пусты", "severity": "block"},
+    {"id": "Z7", "title": "Документы", "fields": ["docs"], "rule": "хотя бы одна строка", "severity": "block"},
+    {"id": "Z8", "title": "Карта и дорога", "fields": ["route", "ll"], "rule": "хотя бы один маршрут и координаты места", "severity": "block"},
+    {"id": "Z9", "title": "Сценарий", "fields": ["who", "scenT", "scen"], "rule": "две строки «кому подходит» или сценарий и теги", "severity": "block"},
+    {"id": "Z10", "title": "Фото и материалы", "fields": ["gal", "shots"], "rule": "есть реальный кадр и блок не спрятан", "severity": "block"},
+    {"id": "Z11", "title": "Обращение", "fields": ["forma"], "rule": "кнопка ведёт на форму объекта", "severity": "block"},
+    {"id": "Z12", "title": "Прозрачность", "fields": ["date"], "rule": "дата сведений не пуста", "severity": "block"},
+    {"id": "ZВ", "title": "Владение", "fields": ["own"], "rule": "если пусто — только предупреждение", "severity": "warn"}
+  ],
+  "places": [
+    {"id": "P0", "title": "Первый экран", "fields": ["title", "geo", "img", "cap", "visit", "updated"], "rule": "все строки не пусты", "severity": "block"},
+    {"id": "P1", "title": "Коротко о месте", "fields": ["facts", "fits", "hard", "best", "hardS"], "rule": "факты, кому подходит, что трудно и сезоны не пусты", "severity": "block"},
+    {"id": "P2", "title": "Наш взгляд", "fields": ["view", "visit", "risks"], "rule": "есть текст команды, способ знакомства и хотя бы один риск", "severity": "block"},
+    {"id": "P3", "title": "Природа и среда", "fields": ["nature"], "rule": "непустая строка", "severity": "block"},
+    {"id": "P4", "title": "Климат и сезоны", "fields": ["climate", "seasons"], "rule": "строка и ровно четыре сезона", "severity": "block"},
+    {"id": "P5", "title": "Как здесь жить", "fields": ["life", "lifeList"], "rule": "строка и хотя бы пункт списка", "severity": "block"},
+    {"id": "P6", "title": "Карта и дорога", "fields": ["ll", "route", "inside"], "rule": "координаты, маршрут и как передвигаться", "severity": "block"},
+    {"id": "P7", "title": "Объекты в месте", "fields": ["objects"], "rule": "хотя бы один существующий объект этого места", "severity": "block"},
+    {"id": "P8", "title": "Материалы о месте", "fields": ["mats"], "rule": "хотя бы одна существующая статья", "severity": "block"},
+    {"id": "P9", "title": "Обсудить место", "fields": ["forma"], "rule": "кнопка ведёт на форму", "severity": "block"},
+    {"id": "P10", "title": "Актуальность и ограничения", "fields": ["updated", "visit", "risks"], "rule": "дата, способ знакомства и хотя бы один риск", "severity": "block"},
+    {"id": "PK", "title": "Карточка места", "fields": ["name", "state", "line", "desc", "tags"], "rule": "поля карточки не пусты", "severity": "block"}
+  ]
+}
