@@ -207,6 +207,31 @@ function lazyImages(sec) {
   return sec.replace(/<img\b(?![^>]*\bloading=)/g, all => (n++ === 0 ? all : '<img loading="lazy"'));
 }
 
+// Статические копии без JavaScript: те же сообщения, что и на странице со скриптом.
+function pauseStaticForms(h, src) {
+  if (!/^const FORMS_PAUSED=true;$/m.test(src)) return h;
+  const start = h.indexOf('<div id="static">');
+  const end = h.indexOf('</main>');
+  if (start < 0 || end < 0) return h;
+  const mail = '<a href="mailto:hello@biologica.estate" style="text-decoration:underline;overflow-wrap:anywhere">hello@biologica.estate</a>';
+  let body = h.slice(start, end);
+  body = body.replace(/<form class="revform"[\s\S]*?<\/form>/g,
+    '<div class="revform"><p class="lead" style="margin:0">Приём отзывов через форму на сайте временно отключён. Пришлите отзыв на почту: ' + mail + '</p></div>');
+  const open = '<div id="rfbody">';
+  const a = body.indexOf(open);
+  if (a >= 0) {
+    const tail = /<button class="ql" data-skip=""[^>]*>Пропустить<\/button><\/div><\/div>/g;
+    tail.lastIndex = a;
+    const m = tail.exec(body);
+    if (!m) throw new Error('seo: не найден конец статической анкеты');
+    const close = tail.lastIndex - '</div>'.length;
+    body = body.slice(0, a + open.length) +
+      '<span class="ov">Связь</span><h1 style="font-size:clamp(28px,3.4vw,44px)">Связаться с нами</h1><p class="lead" style="margin-top:20px">Приём обращений через формы на сайте временно отключён. Напишите нам на почту: ' + mail + '</p><p class="mt" style="margin-top:12px">Бесплатно для покупателя.</p><div class="actions"><a class="ql" href="/">На главную</a></div>' +
+      body.slice(close);
+  }
+  return h.slice(0, start) + body + h.slice(end);
+}
+
 function applySeo(html, route, src) {
   const { m, tags } = headTags(src, route);
   let h = html.replace(/<title>[^<]*<\/title>/, '<title>' + esc(m.title) + '</title>');
@@ -224,7 +249,7 @@ function applySeo(html, route, src) {
   }
   if (route.split('/').filter(Boolean)[0] === 'obekty' || route.split('/').filter(Boolean)[1] && route.indexOf('/zhurnal/') === 0 && route.indexOf('/zhurnal/r/') !== 0) h = setMeta(h, 'property', 'og:type', route.indexOf('/zhurnal/') === 0 ? 'article' : 'website');
   h = h.replace('</head>', tags + '\n</head>');
-  return keepOnlySection(h, route, src);
+  return pauseStaticForms(keepOnlySection(h, route, src), src);
 }
 
 function sitemap(routes) {
