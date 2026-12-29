@@ -4,6 +4,12 @@ const { readIndex, routesFromHtml, assertCatalog } = require('./routes');
 
 const root = path.join(__dirname, '..');
 const src = readIndex(root);
+try {
+  require('./seo').assertFormsConfig(src);
+} catch (err) {
+  console.error(err.message);
+  process.exit(1);
+}
 if (src.includes('href="#/')) {
   console.error('В index.html остались внутренние ссылки с #/');
   process.exit(1);

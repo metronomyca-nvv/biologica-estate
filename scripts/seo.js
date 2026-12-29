@@ -207,9 +207,37 @@ function lazyImages(sec) {
   return sec.replace(/<img\b(?![^>]*\bloading=)/g, all => (n++ === 0 ? all : '<img loading="lazy"'));
 }
 
+// Формы можно включить только при заполненных операторе и адресе политики.
+function formsState(src) {
+  const block = src.match(/const BIO_LEGAL=\{([\s\S]*?)\n\};/);
+  const body = block ? block[1] : '';
+  const get = key => {
+    const line = body.split('\n').find(l => l.trim().startsWith(key + ':'));
+    if (!line) return '';
+    const m = line.trim().slice(key.length + 1).trim().match(/^'((?:\\.|[^'\\])*)'/);
+    return m ? m[1].trim() : '';
+  };
+  const operator = get('operator');
+  const policyUrl = get('policyUrl');
+  const filled = v => !!v && !/[\[\]]|уточняется/i.test(v);
+  const legalReady = filled(operator) && filled(policyUrl) && /^(?:\/(?!\/)|https:\/\/)/.test(policyUrl);
+  const requested = /^const FORMS_PAUSED=false;$/m.test(src);
+  return { requested, legalReady, paused: !requested || !legalReady };
+}
+function assertFormsConfig(src) {
+  if (!/^const FORMS_PAUSED=(?:true|false);$/m.test(src)) {
+    throw new Error('Формы: в index.html не найдено значение FORMS_PAUSED (true или false).');
+  }
+  const st = formsState(src);
+  if (st.requested && !st.legalReady) {
+    throw new Error('Формы нельзя включить: FORMS_PAUSED=false, но в index.html, в объекте BIO_LEGAL, не заполнены оператор (operator) и адрес политики (policyUrl) или там остались заглушки.');
+  }
+  return st;
+}
+
 // Статические копии без JavaScript: те же сообщения, что и на странице со скриптом.
 function pauseStaticForms(h, src) {
-  if (!/^const FORMS_PAUSED=true;$/m.test(src)) return h;
+  if (!formsState(src).paused) return h;
   const start = h.indexOf('<div id="static">');
   const end = h.indexOf('</main>');
   if (start < 0 || end < 0) return h;
@@ -258,4 +286,4 @@ function sitemap(routes) {
     list.map(p => '  <url><loc>' + esc(url(p)) + '</loc></url>').join('\n') + '\n</urlset>\n';
 }
 
-module.exports = { withPageTitles, applySeo, sitemap, metaFor, isIndexable, siteData, REDIRECTS, CANON, SITE, generatedSection };
+module.exports = { formsState, assertFormsConfig, withPageTitles, applySeo, sitemap, metaFor, isIndexable, siteData, REDIRECTS, CANON, SITE, generatedSection };
