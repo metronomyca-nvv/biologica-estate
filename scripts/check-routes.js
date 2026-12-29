@@ -50,7 +50,7 @@ const EXPECT = {
   '/my/kak-my-rabotaem': 'Мы — Биологика',
   '/my/stoimost': 'Мы — Биологика',
   '/otzyvy': 'Отзывы',
-  '/forma': 'ритм общения'
+  '/forma': fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('\nconst FORMS_PAUSED=true;') ? 'Приём обращений через формы на сайте временно отключён' : 'ритм общения'
 };
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }

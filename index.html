@@ -1250,7 +1250,18 @@ ${bleed('hero','Виктор, Мария и Диана · Кисловодск �
 <section class="sec field"><div class="wrap split"><div><span class="ov">Условия и границы</span><h2>Что мы не делаем и не обещаем</h2></div><ul class="list">${['Не звоним без разрешения и не торопим с решением','Не скрываем ограничения места и дома','Не обещаем доходность и лечебный эффект','Не выдаём рендеры за готовый дом','Не публикуем отзывы без разрешения авторов'].map(x=>`<li>${x}</li>`).join('')}</ul></div></section>
 <section class="sec"><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:32px"><div><span class="ov">Отзывы</span><h2>Что говорят те, с кем мы выбирали место и дом</h2></div><a class="ql arrow" href="/otzyvy">Все отзывы</a></div><div class="empty"><h3>Отзывы тех, с кем мы уже выбирали дом</h3><p style="margin:0;font-size:16px">Тексты публикуем целиком и не правим по смыслу.</p><a class="ql arrow" href="/otzyvy">Читать отзывы</a></div></div></section>
 <section class="sec field"><div class="wrap">${ctaBlock()}</div></section>`}
+// Временное отключение форм: true — приём обращений по почте, false — вернуть формы.
+const FORMS_PAUSED=true;
+const FORMS_MAIL='<a href="mailto:hello@biologica.estate" style="text-decoration:underline;overflow-wrap:anywhere">hello@biologica.estate</a>';
+const FORMS_PAUSED_CONTACT='Приём обращений через формы на сайте временно отключён. Напишите нам на почту: ';
+const FORMS_PAUSED_REVIEW='Приём отзывов через форму на сайте временно отключён. Пришлите отзыв на почту: ';
+function formsPausedContact(obj){
+ const safe=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ return '<span class="ov">Связь</span><h1 style="font-size:clamp(28px,3.4vw,44px)">Связаться с нами</h1><p class="lead" style="margin-top:20px">'+FORMS_PAUSED_CONTACT+FORMS_MAIL+'</p>'+(obj?'<p class="mt" style="margin-top:12px">Вопрос про объект: '+safe(obj)+'. Укажите название объекта в письме.</p>':'')+'<p class="mt" style="margin-top:12px">Бесплатно для покупателя.</p><div class="actions"><a class="ql" href="/">На главную</a></div>';
+}
+function formsPausedReview(){return '<div class="revform"><p class="lead" style="margin:0">'+FORMS_PAUSED_REVIEW+FORMS_MAIL+'</p></div>';}
 function sendLead(fields, onOk, onErr){
+ if(FORMS_PAUSED)return;
  fetch('https://formsubmit.co/ajax/hello@biologica.estate',{
   method:'POST',
   headers:{'Content-Type':'application/json','Accept':'application/json'},
@@ -1271,6 +1282,7 @@ function sendLead(fields, onOk, onErr){
 }
 function sendReview(e){
  e.preventDefault();
+ if(FORMS_PAUSED)return false;
  const form=e.target, btn=form.querySelector('button'), note=form.querySelector('.revnote');
  const name=form.name.value.trim(), place=form.place.value.trim(), review=form.review.value.trim();
  if(!name||!review||!form.consent.checked) return false;
@@ -1302,7 +1314,7 @@ function pReviews(){return `
 <section class="sec tight"><div class="wrap"><div class="g2">${REVIEWS.map(revCard).join('')}</div></div></section>
 <section class="sec"><div class="wrap"><div class="ya"><div><span class="ov" style="margin-bottom:6px">Следующий этап</span><h3>Отзывы с Яндекс Карт</h3><p class="mt" style="margin:6px 0 0">Рейтинг, число отзывов и кнопка «Оставить отзыв на Яндекс Картах» — после регистрации в Яндекс Бизнесе.</p></div><span class="btn sm soon">Яндекс Карты · скоро</span></div></div></section>
 <section class="sec field"><div class="wrap split"><div><h2>Оставить отзыв</h2><p class="lead" style="margin-top:16px">Расскажите, как прошёл выбор. Опубликуем только с вашего разрешения.</p><p class="mt">Правила: только реальные клиенты · не пишем отзывы за клиентов и не покупаем их · на критику отвечаем публично и спокойно.</p></div>
-<form class="revform" onsubmit="return sendReview(event)"><div style="display:grid;gap:14px"><input class="inp" name="name" autocomplete="name" placeholder="Как к вам обращаться" required><input class="inp" name="place" placeholder="Место или объект"><textarea class="inp" name="review" placeholder="Ваш отзыв" required></textarea></div><label class="chk"><input type="checkbox" name="consent" required> Разрешаю опубликовать отзыв на сайте</label><p class="revnote mt" hidden></p><div class="actions" style="margin-top:22px"><button class="btn" type="submit">Отправить отзыв</button></div></form></div></section>
+${FORMS_PAUSED?formsPausedReview():`<form class="revform" onsubmit="return sendReview(event)"><div style="display:grid;gap:14px"><input class="inp" name="name" autocomplete="name" placeholder="Как к вам обращаться" required><input class="inp" name="place" placeholder="Место или объект"><textarea class="inp" name="review" placeholder="Ваш отзыв" required></textarea></div><label class="chk"><input type="checkbox" name="consent" required> Разрешаю опубликовать отзыв на сайте</label><p class="revnote mt" hidden></p><div class="actions" style="margin-top:22px"><button class="btn" type="submit">Отправить отзыв</button></div></form>`}</div></section>
 <section class="sec"><div class="wrap">${ctaBlock()}</div></section>`}
 
 /* ---------- FORM ---------- */
@@ -1316,10 +1328,10 @@ const QS=[['Для чего вам место?',0,['Второй дом для �
 const PACK_TO=['Электронная почта','Telegram','MAX'];
 const PACK_PH={'Электронная почта':'Адрес почты','Telegram':'Ник или номер в Telegram','MAX':'Номер или ник в MAX'};
 let FS={i:0,a:{},obj:''};
-function pForm(q){const preset=q.way==='max'?'Написать нам в MAX':q.way==='call'?'Позвонить мне в удобное время':q.way==='pack'?'Пока только прислать подборку':'';FS={i:preset?6:0,a:preset?{6:[preset]}:{},obj:q.obj||'',lead:'',direct:!!preset};return `<section class="rf">${calm('calm')}<div class="wrap"><div id="rfbody"></div></div></section>`}
+function pForm(q){if(FORMS_PAUSED){const obj=q.obj&&Object.prototype.hasOwnProperty.call(OBJECTS,q.obj)?OBJECTS[q.obj].name:'';return '<section class="rf">'+calm('calm')+'<div class="wrap"><div id="rfbody">'+formsPausedContact(obj)+'</div></div></section>'}const preset=q.way==='max'?'Написать нам в MAX':q.way==='call'?'Позвонить мне в удобное время':q.way==='pack'?'Пока только прислать подборку':'';FS={i:preset?6:0,a:preset?{6:[preset]}:{},obj:q.obj||'',lead:'',direct:!!preset};return `<section class="rf">${calm('calm')}<div class="wrap"><div id="rfbody"></div></div></section>`}
 function rfRead(){const b=$('#rfbody');if(!b)return;FS.c=FS.c||{};b.querySelectorAll('[data-c]').forEach(el=>{FS.c[el.dataset.c]=el.type==='checkbox'?el.checked:el.value})}
 function rfBrief(){return QS.map((q,n)=>{const picked=(FS.a[n]||[]).join(', ');const own=FS.a['t'+n]||'';return (picked||own)?q[0]+': '+(picked||'—')+(own?'; '+own:''):''}).filter(Boolean).join('\n')}
-function rfRender(){const b=$('#rfbody');if(!b)return;const i=FS.i;const way=(FS.a[6]||[])[0]||'';
+function rfRender(){if(FORMS_PAUSED)return;const b=$('#rfbody');if(!b)return;const i=FS.i;const way=(FS.a[6]||[])[0]||'';
  if(i>=QS.length){let done='Запрос уже у команды.',act='';
   if(way.indexOf('Позвонить')===0) done='Здравствуйте. Запрос получили. Позвоним на указанный телефон в удобное время по Москве.';
   else if(way.indexOf('Пока только')===0){
@@ -1473,7 +1485,7 @@ function bionWidget(){
  const panel=document.getElementById('bionpanel'),log=document.getElementById('bionlog'),fab=root.querySelector('.bion-fab'),form=root.querySelector('form'),input=document.getElementById('bionq');
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let greeted=false,busy=false,timer=0,lead=null;
- const hello='Здравствуйте. Я Бионик, AI-помощник команды, не человек. Спросите про место или выберите, как с вами связаться.';
+ const hello=FORMS_PAUSED?'Здравствуйте. Я Бионик, AI-помощник команды, не человек. Спросите про место или задайте другой вопрос о сайте.':'Здравствуйте. Я Бионик, AI-помощник команды, не человек. Спросите про место или выберите, как с вами связаться.';
  function place(){
   const ck=document.querySelector('.cookies');
   const up=ck&&ck.classList.contains('show')&&matchMedia('(max-width:900px)').matches;
@@ -1484,7 +1496,7 @@ function bionWidget(){
   d.className='bion-msg is-ai';
   log.append(d);
   type(d,text,()=>{
-   if(link){const a=document.createElement('a');a.href=link[0];a.textContent=link[1];d.append(' ',a);log.scrollTop=log.scrollHeight}
+   if(link){if(FORMS_PAUSED&&link[0]==='/forma')link=['mailto:hello@biologica.estate','hello@biologica.estate'];const a=document.createElement('a');a.href=link[0];a.textContent=link[1];d.append(' ',a);log.scrollTop=log.scrollHeight}
    done&&done();
   });
  }
@@ -1522,6 +1534,14 @@ function bionWidget(){
  function choices(){
   const old=log.querySelector('.bion-choices');
   if(old) old.remove();
+  if(FORMS_PAUSED){
+   const note=document.createElement('div');
+   note.className='bion-msg is-ai bion-choices';
+   note.innerHTML='Передача контактов через чат временно отключена. Чтобы связаться с командой, напишите на почту: '+FORMS_MAIL;
+   log.append(note);
+   log.scrollTop=log.scrollHeight;
+   return;
+  }
   const row=document.createElement('div');
   row.className='bion-choices';
   row.style.cssText='display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin:4px 0 8px';
@@ -1579,6 +1599,7 @@ function bionWidget(){
   busy=true;
   input.value='';
   mine(q);
+  if(lead&&FORMS_PAUSED){lead=null;choices();busy=false;return}
   if(lead){
    const id=lead.id,label=lead.label;
    if(/^отмена$/i.test(q)){lead=null;dots(true);timer=setTimeout(()=>{dots(false);say('Хорошо, контакт не отправляю.',null,()=>{choices();busy=false})},reduce?0:400);return}
@@ -1599,7 +1620,7 @@ function bionWidget(){
   const ans=reply(q);
   timer=setTimeout(()=>{
    dots(false);
-   if(ans[0]==='__ways__') say('Могу передать контакт. Выберите способ.',null,()=>{choices();busy=false});
+   if(ans[0]==='__ways__') say(FORMS_PAUSED?'Обращение можно отправить по электронной почте.':'Могу передать контакт. Выберите способ.',null,()=>{choices();busy=false});
    else say(ans[0],ans[1],()=>{busy=false});
   }, reduce?0:650);
  });
