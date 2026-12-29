@@ -12,7 +12,7 @@ const LEGACY_ZHURNAL_ROUTES = LEGACY_ZHURNAL;
 // Остаются: 7 статей ЖК и три материала журнала.
 const KEPT_ARTICLES = ['azimut', 'titul', 'volna', 'zhivopisnyj', 'lermontov-park', 'novyj-pyatigorsk', 'moya-legenda', 'kmv-sravnit', 'kislovodsk-noyabr', 'zheleznovodsk'];
 const pages = require('../seo/pages.json');
-const { CANON } = require('./seo');
+const { CANON, formsState, assertFormsConfig } = require('./seo');
 const expectedTitle = route => pages[CANON[route] || route].title;
 const EXPECT = {
   '/': expectedTitle('/'),
@@ -50,7 +50,7 @@ const EXPECT = {
   '/my/kak-my-rabotaem': 'Мы — Биологика',
   '/my/stoimost': 'Мы — Биологика',
   '/otzyvy': 'Отзывы',
-  '/forma': fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('\nconst FORMS_PAUSED=true;') ? 'Приём обращений через формы на сайте временно отключён' : 'ритм общения'
+  '/forma': formsState(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')).paused ? 'Приём обращений через формы на сайте временно отключён' : 'ритм общения'
 };
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -629,6 +629,12 @@ async function browserChecks(port, routes) {
 }
 
 async function main() {
+  try {
+    assertFormsConfig(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'));
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
   const { server, port, routes } = await start(0);
   try {
     await httpChecks(port, routes);
